@@ -11,8 +11,8 @@ import '@/icons' // icon
 import { loadStyle } from './util/util'
 import './permission'
 
-// 加载阿里 icon 图标
-loadStyle('//at.alicdn.com/t/font_2494106_akkfakrb9ui.css')
+// 加载阿里 icon 图标（本地化）
+loadStyle('/iconfont/iconfont.css')
 
 // 作为 vue3 的启动函数，返回一个应用实例
 const app = createApp(App)

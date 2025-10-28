@@ -1,0 +1,183 @@
+@font-face {
+  font-family: "iconfont"; /* Project id 2494106 */
+  src: url('./iconfont.woff2?t=1629079747398') format('woff2'),
+       url('./iconfont.woff?t=1629079747398') format('woff'),
+       url('./iconfont.ttf?t=1629079747398') format('truetype');
+}
+
+.iconfont {
+  font-family: "iconfont" !important;
+  font-size: 16px;
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.icon-edit:before {
+  content: "\e603";
+}
+
+.icon-bug:before {
+  content: "\e602";
+}
+
+.icon-dashboard:before {
+  content: "\e604";
+}
+
+.icon-education:before {
+  content: "\e605";
+}
+
+.icon-example:before {
+  content: "\e606";
+}
+
+.icon-email:before {
+  content: "\e607";
+}
+
+.icon-excel:before {
+  content: "\e608";
+}
+
+.icon-eye-open:before {
+  content: "\e609";
+}
+
+.icon-fullscreen:before {
+  content: "\e60a";
+}
+
+.icon-guide:before {
+  content: "\e60b";
+}
+
+.icon-eye:before {
+  content: "\e60c";
+}
+
+.icon-exit-fullscreen:before {
+  content: "\e60d";
+}
+
+.icon-international:before {
+  content: "\e60e";
+}
+
+.icon-icon:before {
+  content: "\e60f";
+}
+
+.icon-language:before {
+  content: "\e610";
+}
+
+.icon-link:before {
+  content: "\e611";
+}
+
+.icon-money:before {
+  content: "\e612";
+}
+
+.icon-form:before {
+  content: "\e613";
+}
+
+.icon-lock:before {
+  content: "\e614";
+}
+
+.icon-message:before {
+  content: "\e615";
+}
+
+.icon-people:before {
+  content: "\e616";
+}
+
+.icon-size:before {
+  content: "\e617";
+}
+
+.icon-peoples:before {
+  content: "\e618";
+}
+
+.icon-nested:before {
+  content: "\e619";
+}
+
+.icon-list:before {
+  content: "\e61a";
+}
+
+.icon-search:before {
+  content: "\e61b";
+}
+
+.icon-pdf:before {
+  content: "\e61c";
+}
+
+.icon-star:before {
+  content: "\e61d";
+}
+
+.icon-tab:before {
+  content: "\e61e";
+}
+
+.icon-table:before {
+  content: "\e61f";
+}
+
+.icon-qq:before {
+  content: "\e620";
+}
+
+.icon-password:before {
+  content: "\e621";
+}
+
+.icon-tree-table:before {
+  content: "\e622";
+}
+
+.icon-user:before {
+  content: "\e623";
+}
+
+.icon-theme:before {
+  content: "\e624";
+}
+
+.icon-shopping:before {
+  content: "\e625";
+}
+
+.icon-tree:before {
+  content: "\e626";
+}
+
+.icon-skill:before {
+  content: "\e627";
+}
+
+.icon-wechat:before {
+  content: "\e628";
+}
+
+.icon-zip:before {
+  content: "\e629";
+}
+
+.icon-lock_fill:before {
+  content: "\e709";
+}
+
+.icon-people_fill:before {
+  content: "\e715";
+}
+
