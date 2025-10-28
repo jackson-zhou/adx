@@ -65,3 +65,7 @@ Thumbs.db
 # 敏感配置文件 - 保留模板但标记为 ignored
 # application-dev.yml 包含密码，但这次需要提交配置好的版本
 
+# 部署文档 - 包含敏感部署信息
+部署配置.md
+配置更新总结.md
+
