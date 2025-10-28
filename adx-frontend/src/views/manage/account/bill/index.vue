@@ -27,7 +27,7 @@
         @change="changeColumn"
         :column="columns"
         style="padding-bottom: 10px;">
-        <ul v-else class="bill-desc" style="font-size: 12px;color: red">
+        <ul class="bill-desc" style="font-size: 12px;color: red">
           <li>每月20号系统自动生成上月结算单，如数据核对无误，请尽快安排开票。如对应付金额有异议，请及时联系运营。</li>
           <li>上传发票：选取文件后点击上传到服务器，如有邮寄请填写快递单号。每月25--30日根据到票情况按账期付款（到票后60天内）。</li>
         </ul>
