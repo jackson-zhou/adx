@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.WebIdeaMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.WebIdea" id="WebIdeaMap">
+        <result property="ideaId" column="idea_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="taskId" column="task_id" jdbcType="INTEGER"/>
+        <result property="imgUrl" column="img_url" jdbcType="VARCHAR"/>
+        <result property="ideaType" column="idea_type" jdbcType="INTEGER"/>
+        <result property="createTime" column="create_time" jdbcType="INTEGER"/>
+        <result property="lastUpdateTime" column="last_update_time" jdbcType="INTEGER"/>
+        <result property="ideaStatus" column="idea_status" jdbcType="INTEGER"/>
+        <result property="landingPage" column="landing_page" jdbcType="VARCHAR"/>
+        <result property="dpAddress" column="dp_address" jdbcType="VARCHAR"/>
+        <result property="ideaStyle" column="idea_style" jdbcType="INTEGER"/>
+        <result property="ideaTitle" column="idea_title" jdbcType="VARCHAR"/>
+        <result property="ideaDesc" column="idea_desc" jdbcType="VARCHAR"/>
+        <result property="linkUrl" column="link_url" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <select id="getIdeaList" resultType="com.dezhong.adx.admin.controller.bean.res.idea.GetIdeaListRes">
+        SELECT
+        wi.idea_id                                         AS ideaId,
+        wi.idea_title                                      AS ideaTitle,
+        wi.idea_desc                                       AS ideaDesc,
+        wud.dsp_name                                       AS dspName,
+        wsd.dsp_slot_id                                    AS dspSlotId,
+        wsd.dsp_slot_name                                  AS dspSlotName,
+        wi.task_id                                         AS taskId,
+        wi.img_url                                         AS imgUrl,
+        wi.link_url                                        AS linkUrl,
+        wi.idea_type                                       AS ideaType,
+        wi.create_time                                     AS createTime,
+        wi.idea_Status                                     AS ideaStatus,
+        wi.landing_page                                    AS landingPage,
+        wi.dp_address                                      AS dpAddress,
+
+        temp.showSmt,
+        temp.clkSmt,
+        temp.clkSmtRate,
+        temp.dpSmt,
+        temp.dpSmtRate
+        FROM (
+        SELECT * FROM web_idea
+        <where>
+            <if test="req.ideaId != null">
+                idea_id = #{req.ideaId}
+            </if>
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.taskId != null">
+                AND task_id = #{req.taskId}
+            </if>
+            <if test="req.taskId != null">
+                AND idea_type = #{req.ideaType}
+            </if>
+            <if test="req.ideaStatus != null">
+                AND idea_status = #{req.ideaStatus}
+            </if>
+            <if test="req.ideaStatus == null">
+                AND idea_status &lt; 3
+            </if>
+        </where>
+        ) AS wi
+        INNER JOIN web_user_dsp AS wud ON ( wi.dsp_id = wud.dsp_id )
+        INNER JOIN web_slot_dsp AS wsd ON ( wi.dsp_slot_id = wsd.dsp_slot_id )
+        LEFT JOIN
+        (
+        SELECT
+        wrm.creative_id                                           AS ideaId,
+        IFNULL(SUM(wrm.uni_show_smt), 0)                              AS showSmt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0)                               AS clkSmt,
+        IFNULL(ROUND(SUM(wrm.uni_clk_smt) / SUM(wrm.uni_show_smt) * 100, 2), 0) AS clkSmtRate,
+        IFNULL(SUM(wrm.dp_smt), 0)                                AS dpSmt,
+        IFNULL(ROUND(SUM(wrm.dp_smt) / SUM(wrm.uni_clk_smt) * 100, 2), 0)   AS dpSmtRate
+        FROM web_report_mat AS wrm
+        <where>
+            <if test="1==1">
+                AND wrm.creative_id IS NOT NULL
+            </if>
+            <if test="req.ideaId != null">
+                AND wrm.creative_id = #{req.ideaId}
+            </if>
+            <if test="req.dspId != null">
+                AND wrm.dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND wrm.dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND wrm.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+            </if>
+        </where>
+        GROUP BY wrm.creative_id
+        ) temp ON (temp.ideaId = wi.idea_id)
+    </select>
+    <select id="downIdeaList" resultType="com.dezhong.adx.admin.controller.bean.res.idea.DownIdeaListRes">
+        SELECT
+        wi.idea_id                                         AS ideaId,
+        wud.dsp_name                                        AS dspName,
+        wsd.dsp_slot_id                                     AS dspSlotId,
+        wsd.dsp_slot_name                                   AS dspSlotName,
+        wi.task_id                                         AS taskId,
+        wi.img_url                                         AS imgUrl,
+        wi.link_url                                        AS linkUrl,
+        CASE wi.idea_type
+        WHEN '1' THEN 'banner'
+        WHEN '2' THEN '开屏'
+        WHEN '3' THEN '插屏'
+        WHEN '4' THEN '原生'
+        ELSE '激励视频' END                                 AS ideaType,
+        wi.create_time                                     AS createTime,
+        CASE wi.idea_status
+        WHEN '1' THEN '启动'
+        WHEN '2' THEN '禁用'
+        ELSE '删除' END                                     AS ideaStatus,
+        wi.landing_page                                    AS landingPage,
+        wi.dp_address                                      AS dpAddress,
+
+        temp.showSmt,
+        temp.clkSmt,
+        temp.clkSmtRate,
+        temp.dpSmt,
+        temp.dpSmtRate
+        FROM (
+        SELECT * FROM web_idea
+        <where>
+            <if test="req.ideaId != null">
+                idea_id = #{req.ideaId}
+            </if>
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.taskId != null">
+                AND task_id = #{req.taskId}
+            </if>
+            <if test="req.taskId != null">
+                AND idea_type = #{req.ideaType}
+            </if>
+            <if test="req.ideaStatus != null">
+                AND idea_status = #{req.ideaStatus}
+            </if>
+            <if test="req.ideaStatus == null">
+                AND idea_status &lt; 3
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND create_time BETWEEN CONCAT(#{req.startTime}, '0000') AND CONCAT(#{req.endTime}, '2359')
+            </if>
+        </where>
+        ) AS wi
+        INNER JOIN web_user_dsp AS wud ON ( wi.dsp_id = wud.dsp_id )
+        INNER JOIN web_slot_dsp AS wsd ON ( wi.dsp_slot_id = wsd.dsp_slot_id )
+        LEFT JOIN
+        (
+        SELECT
+        wrm.creative_id                                           AS ideaId,
+        IFNULL(SUM(wrm.uni_show_smt), 0)                              AS showSmt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0)                               AS clkSmt,
+        IFNULL(ROUND(SUM(wrm.uni_clk_smt) / SUM(wrm.uni_show_smt) * 100, 2), 0) AS clkSmtRate,
+        IFNULL(SUM(wrm.dp_smt), 0)                                AS dpSmt,
+        IFNULL(ROUND(SUM(wrm.dp_smt) / SUM(wrm.uni_clk_smt) * 100, 2), 0)   AS dpSmtRate
+        FROM web_report_mat AS wrm
+        WHERE wrm.creative_id IS NOT NULL
+        GROUP BY wrm.creative_id
+        ) temp ON (temp.ideaId = wi.idea_id)
+    </select>
+</mapper>
+

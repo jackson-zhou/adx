@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ReportFinanceMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.ReportFinance" id="ReportFinanceMap">
+        <result property="reportId" column="report_id" jdbcType="INTEGER"/>
+        <result property="corporateName" column="corporate_name" jdbcType="VARCHAR"/>
+        <result property="timeHour" column="time_hour" jdbcType="INTEGER"/>
+        <result property="billAmount" column="bill_amount" jdbcType="INTEGER"/>
+        <result property="outstandingAmount" column="outstanding_amount" jdbcType="INTEGER"/>
+        <result property="isTicket" column="is_ticket" jdbcType="INTEGER"/>
+        <result property="isPayment" column="is_payment" jdbcType="INTEGER"/>
+        <result property="paymentDate" column="payment_date" jdbcType="INTEGER"/>
+        <result property="subjectId" column="subject_id" jdbcType="INTEGER"/>
+        <result property="invoiceDate" column="invoice_date" jdbcType="INTEGER"/>
+        <result property="invoiceNumber" column="invoice_number" jdbcType="VARCHAR"/>
+        <result property="invoiceContent" column="invoice_content" jdbcType="VARCHAR"/>
+        <result property="payment" column="payment" jdbcType="INTEGER"/>
+    </resultMap>
+    <select id="getFinance" resultType="com.dezhong.adx.admin.controller.bean.res.report.GetFinanceRes">
+        SELECT
+        wsi.subject_name AS subjectName ,
+        wrf.report_id AS reportId,
+        wrf.corporate_name AS corporateName,
+        wrf.time_hour AS timeHour,
+        IFNULL( ROUND( wrf.bill_amount / 10000000, 2 ), 0 )AS billAmount,
+        IFNULL( ROUND( wrf.outstanding_amount / 10000000, 2 ), 0 ) AS outstandingAmount,
+        wrf.is_ticket AS isTicket,
+        wrf.is_payment AS isPayment,
+        wrf.payment_date AS paymentDate,
+        wrf.subject_id AS subjectId,
+        wrf.invoice_date AS invoiceDate,
+        wrf.invoice_number AS invoiceNumber,
+        wrf.invoice_content AS invoiceContent,
+        IFNULL( ROUND( wrf.payment / 10000000, 2 ), 0 ) AS payment,
+        IFNULL( ROUND( wrf.invoice_value / 10000000, 2 ), 0 ) AS invoiceValue,
+        wrf.business_month AS businessMonth,
+        wrf.remark AS Remark
+        FROM web_report_finance AS wrf
+        LEFT JOIN web_subject_info wsi ON (wrf.subject_id = wsi.subject_id)
+        WHERE wrf.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+        <if test="req.subjectId != null">
+            AND wrf.subject_id = #{req.subjectId}
+        </if>
+        <if test="req.corporateName != null and req.corporateName != ''">
+            AND CONCAT(wrf.corporate_name) LIKE CONCAT('%',#{req.corporateName},'%')
+        </if>
+        <if test="req.isTicket != null">
+            AND wrf.is_ticket = #{req.isTicket}
+        </if>
+        <if test="req.isPayment != null">
+            AND wrf.is_payment = #{req.isPayment}
+        </if>
+        <if test="req.invoiceContent != null">
+            AND wrf.invoice_content = #{req.invoiceContent}
+        </if>
+        <if test="req.businessMonth != null">
+            AND wrf.business_month = #{req.businessMonth}
+        </if>
+    </select>
+    <select id="downFinance" resultType="com.dezhong.adx.admin.controller.bean.res.report.DownFinanceRes">
+        SELECT
+        wsi.subject_name AS subjectName ,
+        wrf.report_id AS reportId,
+        wrf.corporate_name AS corporateName,
+        wrf.time_hour AS timeHour,
+        IFNULL( ROUND( wrf.bill_amount / 10000000, 2 ), 0 )AS billAmount,
+        IFNULL( ROUND( wrf.outstanding_amount / 10000000, 2 ), 0 ) AS outstandingAmount,
+        wrf.is_ticket AS isTicket,
+        wrf.is_payment AS isPayment,
+        wrf.payment_date AS paymentDate,
+        wrf.subject_id AS subjectId,
+        wrf.invoice_date AS invoiceDate,
+        wrf.invoice_number AS invoiceNumber,
+        wrf.invoice_content AS invoiceContent,
+        IFNULL( ROUND( wrf.payment / 10000000, 2 ), 0 ) AS payment,
+        IFNULL( ROUND( wrf.invoice_value / 10000000, 2 ), 0 ) AS invoiceValue,
+        wrf.business_month AS businessMonth,
+        wrf.remark AS Remark
+        FROM web_report_finance AS wrf
+        LEFT JOIN web_subject_info wsi ON (wrf.subject_id = wsi.subject_id)
+        WHERE wrf.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+        <if test="req.subjectId != null">
+            AND wrf.subject_id = #{req.subjectId}
+        </if>
+        <if test="req.corporateName != null and req.corporateName != ''">
+            AND CONCAT(wrf.corporate_name) LIKE CONCAT('%',#{req.corporateName},'%')
+        </if>
+        <if test="req.isTicket != null">
+            AND wrf.is_ticket = #{req.isTicket}
+        </if>
+        <if test="req.isPayment != null">
+            AND wrf.is_payment = #{req.isPayment}
+        </if>
+        <if test="req.invoiceContent != null">
+            AND wrf.invoice_content = #{req.invoiceContent}
+        </if>
+        <if test="req.businessMonth != null">
+            AND wrf.business_month = #{req.businessMonth}
+        </if>
+    </select>
+
+</mapper>
+

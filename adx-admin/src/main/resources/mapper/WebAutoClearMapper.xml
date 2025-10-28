@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.WebAutoClearMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.WebAutoClear" id="WebAutoClearMap">
+        <result property="reportDate" column="report_date" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="showSmt" column="show_smt" jdbcType="INTEGER"/>
+        <result property="clkSmt" column="clk_smt" jdbcType="INTEGER"/>
+        <result property="income" column="income" jdbcType="INTEGER"/>
+        <result property="createTime" column="create_time" jdbcType="INTEGER"/>
+        <result property="handlers" column="handlers" jdbcType="VARCHAR"/>
+        <result property="updateTime" column="update_time" jdbcType="INTEGER"/>
+    </resultMap>
+    <select id="listPage" resultType="com.dezhong.adx.admin.controller.bean.res.report.GetAutoClearListRes">
+        SELECT
+        wsd.dsp_slot_name AS dspSlotName,
+        wud.dsp_name AS dspName,
+        temp.*
+        FROM (
+        SELECT
+        wac.report_date AS reportDate,
+        wac.dsp_id AS dsp_id,
+        wac.dsp_slot_id AS dsp_slot_id,
+        wac.show_smt AS showSmt,
+        wac.clk_smt AS clkSmt,
+        wac.income/10000000 AS income,
+        wac.create_time AS createTime,
+        wac.handlers AS handlers,
+        wac.update_time AS updateTime,
+        ROUND(wac.income/10000000/(wac.show_smt/1000),2) AS ecpm
+        FROM web_auto_clear AS wac
+        <where>
+            <if test="req.reportDate != null and req.reportDate != ''">
+                and report_date = #{req.reportDate}
+            </if>
+            <if test="req.dspId != null">
+                and dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                and dsp_slot_id = #{req.dspSlotId}
+            </if>
+        </where>
+        )  AS temp
+        INNER JOIN web_slot_dsp AS wsd ON (wsd.dsp_slot_id = temp.dsp_slot_id)
+        INNER JOIN web_user_dsp AS wud ON (wud.dsp_id = temp.dsp_id)
+    </select>
+
+</mapper>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.AppInfoMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.AppInfo" id="AppInfoMap">
+        <result property="appId" column="app_id" jdbcType="INTEGER"/>
+        <result property="channelId" column="channel_id" jdbcType="INTEGER"/>
+        <result property="appType" column="app_type" jdbcType="VARCHAR"/>
+        <result property="appUrl" column="app_url" jdbcType="VARCHAR"/>
+        <result property="appName" column="app_name" jdbcType="VARCHAR"/>
+        <result property="appBundle" column="app_bundle" jdbcType="VARCHAR"/>
+        <result property="appDesc" column="app_desc" jdbcType="VARCHAR"/>
+        <result property="cat" column="cat" jdbcType="INTEGER"/>
+        <result property="secondCat" column="second_cat" jdbcType="INTEGER"/>
+        <result property="isEnable" column="is_enable" jdbcType="INTEGER"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <select id="getAppInfoList" resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetAppInfoRes">
+        SELECT * FROM web_app_info
+        <where>
+            <if test="channelId != null and channelId &gt; 0">
+                channel_id = #{channelId}
+            </if>
+
+            <if test="req.appId != null">
+                AND app_id = #{req.appId}
+            </if>
+            <if test="req.searchKey != null and req.searchKey != ''">
+                AND CONCAT(app_id,app_name,app_bundle) LIKE CONCAT('%',#{req.searchKey},'%')
+            </if>
+        </where>
+    </select>
+
+    <select id="getAppReportRes" resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetAppReportRes">
+        SELECT wai.app_name AS appName,
+        wai.app_id AS appId,
+        <if test="req.isDate != null and req.isDate == 1">
+            report_date AS reportTime,
+        </if>
+        IFNULL(SUM(show_smt), 0) AS showSmt,
+        IFNULL(SUM(clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(down_smt), 0) AS downSmt,
+        ROUND(IFNULL(SUM(clk_smt), 0) / IFNULL(SUM(show_smt), 0) * 100, 2) AS clickRate,
+        IFNULL(ROUND(SUM(income) / 10000000 / SUM(show_smt) * 1000, 2), 0) AS ecpm,
+        IFNULL(ROUND(SUM(income) / 10000000, 2), 0) AS income
+        FROM web_report_channel wrc
+        INNER JOIN web_app_info wai ON wrc.app_id = wai.app_id
+        WHERE report_date BETWEEN #{req.startTime} AND #{req.endTime} AND wrc.channel_id = #{channelId}
+        <if test="req.appId != null">
+            AND wrc.app_id = #{req.appId}
+        </if>
+        GROUP BY wrc.app_id
+        <if test="req.isDate != null and req.isDate == 1">
+            ,wrc.report_date
+        </if>
+    </select>
+
+    <select id="getEndAppInfo" resultType="com.dezhong.adx.admin.controller.bean.res.slot.RearEndAppInfoRes">
+        SELECT
+        wuc.channel_name AS channelName,
+        wai.*
+        FROM web_app_info AS wai
+        INNER JOIN web_user_channel AS wuc USING( channel_id )
+        <where>
+            <if test="req.channelId != null">
+                wai.channel_id = #{req.channelId}
+            </if>
+            <if test="req.appBundle != null and req.appBundle != ''">
+                AND (CONCAT(wai.app_bundle) LIKE CONCAT('%',#{req.appBundle},'%') OR CONCAT(wai.app_name) LIKE CONCAT('%',#{req.appBundle},'%'))
+            </if>
+            <if test="req.isEnable != null">
+                AND wai.is_enable = #{req.isEnable}
+            </if>
+        </where>
+    </select>
+</mapper>

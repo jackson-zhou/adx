@@ -1,0 +1,30 @@
+后台
+账号：shidai
+密码：shidai2021!
+
+目录
+adx-job-admin：job项目
+adx-admin：后台项目
+adx-rtb：投放系统
+adx-frontend：后台前端项目
+
+
+部署留意问题
+
+数据库
+1. sql_mode 需要添加设置 ONLY_FULL_GROUP_BY 
+
+
+后台
+1. 需要设置 oss, redis, mysql 邮件等相关信息参数
+2. 留意 xxl-job 配置信息
+
+
+rtb 投放
+1. 后续部署到虚拟机上，需要留意 ip.file.path 文件配置路径，配置具体文件位置
+2. 留意 xxl-job 配置信息
+
+
+前端
+1. node 需要使用 14.18.1 版本
+

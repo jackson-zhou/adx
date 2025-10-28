@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.LogBidMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.LogBid" id="LogBidMap">
+        <result property="timeKeyReq" column="time_key_req" jdbcType="VARCHAR"/>
+        <result property="timeKeyRes" column="time_key_res" jdbcType="VARCHAR"/>
+        <result property="timeHourRes" column="time_hour_res" jdbcType="INTEGER"/>
+        <result property="dateRes" column="date_res" jdbcType="TIMESTAMP"/>
+        <result property="channelId" column="channel_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="appId" column="app_id" jdbcType="INTEGER"/>
+        <result property="appName" column="app_name" jdbcType="VARCHAR"/>
+        <result property="appBundle" column="app_bundle" jdbcType="VARCHAR"/>
+        <result property="appVer" column="app_ver" jdbcType="VARCHAR"/>
+        <result property="impId" column="imp_id" jdbcType="VARCHAR"/>
+        <result property="bidId" column="bid_id" jdbcType="VARCHAR"/>
+        <result property="userId" column="user_id" jdbcType="VARCHAR"/>
+        <result property="lat" column="lat" jdbcType="VARCHAR"/>
+        <result property="lon" column="lon" jdbcType="VARCHAR"/>
+        <result property="region" column="region" jdbcType="VARCHAR"/>
+        <result property="city" column="city" jdbcType="VARCHAR"/>
+        <result property="ua" column="ua" jdbcType="VARCHAR"/>
+        <result property="ip" column="ip" jdbcType="VARCHAR"/>
+        <result property="repIp" column="rep_ip" jdbcType="VARCHAR"/>
+        <result property="deviceType" column="device_type" jdbcType="VARCHAR"/>
+        <result property="deviceMake" column="device_make" jdbcType="VARCHAR"/>
+        <result property="deviceModel" column="device_model" jdbcType="VARCHAR"/>
+        <result property="deviceOs" column="device_os" jdbcType="VARCHAR"/>
+        <result property="deviceOsv" column="device_osv" jdbcType="VARCHAR"/>
+        <result property="deviceOsl" column="device_osl" jdbcType="VARCHAR"/>
+        <result property="deviceH" column="device_h" jdbcType="VARCHAR"/>
+        <result property="deviceW" column="device_w" jdbcType="VARCHAR"/>
+        <result property="devicePpi" column="device_ppi" jdbcType="VARCHAR"/>
+        <result property="deviceDip" column="device_dip" jdbcType="VARCHAR"/>
+        <result property="carrier" column="carrier" jdbcType="VARCHAR"/>
+        <result property="connectiontype" column="connectiontype" jdbcType="INTEGER"/>
+        <result property="orientation" column="orientation" jdbcType="VARCHAR"/>
+        <result property="deviceDid" column="device_did" jdbcType="VARCHAR"/>
+        <result property="deviceDidmd5" column="device_didmd5" jdbcType="VARCHAR"/>
+        <result property="deviceOaid" column="device_oaid" jdbcType="VARCHAR"/>
+        <result property="deviceOaidmd5" column="device_oaidmd5" jdbcType="VARCHAR"/>
+        <result property="deviceDpid" column="device_dpid" jdbcType="VARCHAR"/>
+        <result property="deviceDpidmd5" column="device_dpidmd5" jdbcType="VARCHAR"/>
+        <result property="deviceMac" column="device_mac" jdbcType="VARCHAR"/>
+        <result property="deviceMacmd5" column="device_macmd5" jdbcType="VARCHAR"/>
+        <result property="deviceIdfa" column="device_idfa" jdbcType="VARCHAR"/>
+        <result property="deviceIdfamd5" column="device_idfamd5" jdbcType="VARCHAR"/>
+        <result property="deviceOpenudid" column="device_openudid" jdbcType="VARCHAR"/>
+        <result property="deviceIdfv" column="device_idfv" jdbcType="VARCHAR"/>
+        <result property="deviceImsi" column="device_imsi" jdbcType="VARCHAR"/>
+        <result property="reqSmt" column="req_smt" jdbcType="INTEGER"/>
+        <result property="resSmt" column="res_smt" jdbcType="INTEGER"/>
+        <result property="winSmt" column="win_smt" jdbcType="INTEGER"/>
+        <result property="uniWinSmt" column="uni_win_smt" jdbcType="INTEGER"/>
+        <result property="showSmt" column="show_smt" jdbcType="INTEGER"/>
+        <result property="uniShowSmt" column="uni_show_smt" jdbcType="INTEGER"/>
+        <result property="clkSmt" column="clk_smt" jdbcType="INTEGER"/>
+        <result property="uniClkSmt" column="uni_clk_smt" jdbcType="INTEGER"/>
+        <result property="closeSmt" column="close_smt" jdbcType="INTEGER"/>
+        <result property="dpstSmt" column="dpst_smt" jdbcType="INTEGER"/>
+        <result property="dpsuSmt" column="dpsu_smt" jdbcType="INTEGER"/>
+        <result property="dpfaSmt" column="dpfa_smt" jdbcType="INTEGER"/>
+        <result property="adsSmt" column="ads_smt" jdbcType="INTEGER"/>
+        <result property="adeSmt" column="ade_smt" jdbcType="INTEGER"/>
+        <result property="aisSmt" column="ais_smt" jdbcType="INTEGER"/>
+        <result property="aieSmt" column="aie_smt" jdbcType="INTEGER"/>
+        <result property="vstSmt" column="vst_smt" jdbcType="INTEGER"/>
+        <result property="venSmt" column="ven_smt" jdbcType="INTEGER"/>
+        <result property="vclkSmt" column="vclk_smt" jdbcType="INTEGER"/>
+        <result property="vclsSmt" column="vcls_smt" jdbcType="INTEGER"/>
+        <result property="vskSmt" column="vsk_smt" jdbcType="INTEGER"/>
+        <result property="vmuSmt" column="vmu_smt" jdbcType="INTEGER"/>
+        <result property="vunmSmt" column="vunm_smt" jdbcType="INTEGER"/>
+        <result property="vpaSmt" column="vpa_smt" jdbcType="INTEGER"/>
+        <result property="vreSmt" column="vre_smt" jdbcType="INTEGER"/>
+        <result property="vfuSmt" column="vfu_smt" jdbcType="INTEGER"/>
+        <result property="vunfSmt" column="vunf_smt" jdbcType="INTEGER"/>
+        <result property="vlsSmt" column="vls_smt" jdbcType="INTEGER"/>
+        <result property="vlfSmt" column="vlf_smt" jdbcType="INTEGER"/>
+        <result property="voqSmt" column="voq_smt" jdbcType="INTEGER"/>
+        <result property="vhaSmt" column="vha_smt" jdbcType="INTEGER"/>
+        <result property="vtqSmt" column="vtq_smt" jdbcType="INTEGER"/>
+        <result property="bidPrice" column="bid_price" jdbcType="INTEGER"/>
+        <result property="bidDspPrice" column="bid_dsp_price" jdbcType="INTEGER"/>
+        <result property="basePrice" column="base_price" jdbcType="INTEGER"/>
+        <result property="realBidPrice" column="real_bid_price" jdbcType="INTEGER"/>
+        <result property="winPrice" column="win_price" jdbcType="INTEGER"/>
+        <result property="auctionPrice" column="auction_price" jdbcType="INTEGER"/>
+        <result property="reqDuration" column="req_duration" jdbcType="INTEGER"/>
+        <result property="ts" column="ts" jdbcType="VARCHAR"/>
+        <result property="tss" column="tss" jdbcType="VARCHAR"/>
+        <result property="sw" column="sw" jdbcType="INTEGER"/>
+        <result property="sh" column="sh" jdbcType="INTEGER"/>
+        <result property="dx" column="dx" jdbcType="VARCHAR"/>
+        <result property="dy" column="dy" jdbcType="VARCHAR"/>
+        <result property="ux" column="ux" jdbcType="VARCHAR"/>
+        <result property="uy" column="uy" jdbcType="VARCHAR"/>
+        <result property="pdx" column="pdx" jdbcType="VARCHAR"/>
+        <result property="pdy" column="pdy" jdbcType="VARCHAR"/>
+        <result property="pux" column="pux" jdbcType="VARCHAR"/>
+        <result property="puy" column="puy" jdbcType="VARCHAR"/>
+        <result property="extra1" column="extra_1" jdbcType="VARCHAR"/>
+        <result property="extra2" column="extra_2" jdbcType="VARCHAR"/>
+        <result property="extra3" column="extra_3" jdbcType="VARCHAR"/>
+    </resultMap>
+    <update id="updateTableName">
+        rename table log_bid to ${newTableName}
+    </update>
+    <update id="createTable">
+        create table log_bid like ${newTableName}
+    </update>
+    <delete id="deleteLogBidReqSmtData" parameterType="Integer">
+        DELETE FROM log_bid where time_hour_res = #{time} and req_smt = 1 limit 10000;
+    </delete>
+    <delete id="deleteLogBidResSmtData" parameterType="Integer">
+        DELETE FROM log_bid where time_hour_res = #{time} and res_smt = 1 limit 10000;
+    </delete>
+    <delete id="deleteLogBidReqDurationData" parameterType="Integer">
+        DELETE FROM log_bid where time_hour_res = #{time} and req_duration > 1 limit 10000;
+    </delete>
+
+</mapper>
+

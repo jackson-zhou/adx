@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.SysMenuMapper">
+
+
+    <select id="selectMenuTreeByAccountId" resultType="com.dezhong.adx.admin.dao.entity.SysMenu">
+        SELECT * FROM web_sys_menu AS wsm
+        INNER JOIN web_sys_role_menu AS wsrm USING (menu_id)
+        INNER JOIN web_sys_user_role AS wsur on wsrm.role_id = wsur.role_id
+        WHERE wsur.account_id = #{accountId} and  wsm.menu_type in ('M', 'C') and wsm.menu_status = 0
+        ORDER BY wsm.parent_id, wsm.order_num
+    </select>
+
+
+    <select id="selectMenu"
+            resultType="com.dezhong.adx.admin.controller.bean.res.account.permission.MenuListRes">
+        SELECT
+        wsm.menu_id AS menuId,
+        wsm.menu_name AS menuName,
+        wsm.parent_id AS parentId
+        FROM web_sys_menu AS wsm
+        <if test="roleId != null">
+            INNER JOIN web_sys_role_menu AS wsrm on (wsrm.menu_id = wsm.menu_id and wsrm.role_id = #{roleId})
+        </if>
+        <where>
+            wsm.menu_type in ('M', 'C') and wsm.menu_status = 0
+            ORDER BY wsm.parent_id  desc
+        </where>
+    </select>
+</mapper>
+

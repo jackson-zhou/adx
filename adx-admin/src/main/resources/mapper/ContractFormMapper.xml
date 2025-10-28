@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ContractFormMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.ContractForm" id="ContractFormMap">
+        <result property="contractId" column="contract_id" jdbcType="INTEGER"/>
+        <result property="contractUrls" column="contract_urls" jdbcType="VARCHAR"/>
+        <result property="describe" column="describe" jdbcType="VARCHAR"/>
+        <result property="contractor" column="contractor" jdbcType="INTEGER"/>
+        <result property="contractSubject" column="contract_subject" jdbcType="INTEGER"/>
+        <result property="contractType" column="contract_type" jdbcType="VARCHAR"/>
+        <result property="companyName" column="company_name" jdbcType="VARCHAR"/>
+        <result property="nit" column="nit" jdbcType="VARCHAR"/>
+        <result property="effectiveDate" column="effective_date" jdbcType="INTEGER"/>
+        <result property="expirationDate" column="expiration_date" jdbcType="INTEGER"/>
+    </resultMap>
+    <select id="getGetContract" resultType="com.dezhong.adx.admin.controller.bean.res.contract.ContractRes">
+        SELECT * FROM web_contract_form
+        <where>
+            <if test="req.searchKey != null and req.searchKey != ''">
+                CONCAT(contract_subject,company_name,nit) LIKE CONCAT('%',#{req.searchKey},'%')
+            </if>
+            <if test="req.contractor != null">
+                AND contractor = #{req.contractor}
+            </if>
+            <if test="req.contractType != null">
+                AND contract_type = #{req.contractType}
+            </if>
+            <if test="req.startTime != null and req.endTime != null">
+                <![CDATA[
+                      AND effective_date >= #{req.startTime} AND expiration_date <= #{req.endTime}
+                ]]>
+            </if>
+        </where>
+    </select>
+
+</mapper>
+

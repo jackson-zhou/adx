@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.rtb.dao.mapper.SlotFlowMapper">
+
+    <resultMap type="com.dezhong.adx.rtb.dao.entity.SlotFlow" id="WebSlotFlowMap">
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="flowSize" column="flow_size" jdbcType="INTEGER"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <select id="selectAllSlotInfo" resultType="com.dezhong.adx.rtb.bean.Slot">
+        SELECT wsf.slot_id,
+               wsf.dsp_slot_id,
+               wsf.flow_size,
+               wsf.flow_type,
+               wsf.qps,
+               wsf.flow_size as flow_size_total,
+               wsf.is_evenly,
+               wsf.put_time,
+               wsf.channel_bidfloor,
+               wsf.dsp_bidfloor,
+               wsf.slot_order,
+               wsi.channel_id,
+               wsi.slot_type_id,
+               wsi.app_id,
+               wsi.is_test,
+               wsd.dsp_id,
+               wsd.dsp_slot_code,
+               wsd.dsp_slot_ext,
+               wud.bid_url,
+               wud.ekey,
+               wud.price_macro,
+               wsd.app_name,
+               wsd.app_bundle,
+               wsd.app_ver,
+               wsf.phone_brand,
+               wsf.profit_rate,
+               wsd.settlement_type as dspSettlementType,
+               wsd.route_address,
+               wsf.specific_area AS specificArea,
+               wsd.slot_type_id AS dspSlotTypeId,
+               wuc.channel_name AS  channelName,
+               wud.dsp_name AS dspName,
+               wud.replace_domain_status,
+               wud.primary_domain_name,
+               wsf.auto_price AS autoPrice,
+               wsd.slot_type_id AS dspSlotTypeId,
+               wsd.app_type,
+               wsf.rta_status,
+               wsf.keyword AS keyword,
+               wsf.frequency_control_status,
+               wsf.second_hand_size AS secondHandSize
+        FROM web_slot_flow AS wsf
+            INNER JOIN web_slot_info AS wsi USING (slot_id)
+            INNER JOIN web_slot_dsp AS wsd USING (dsp_slot_id)
+            INNER JOIN web_user_dsp AS wud on wsd.dsp_id = wud.dsp_id
+            INNER JOIN web_user_channel AS wuc ON (wsi.channel_id = wuc.channel_id)
+        WHERE wsf.start_time &lt;= curdate() AND wsf.end_time >= curdate()
+          AND wsf.delivery_status = 0 AND wud.is_enable = 0 AND wsi.is_deleted = 0 AND wsd.is_enable = 0
+    </select>
+
+    <select id="selectAllSlot" resultType="com.dezhong.adx.rtb.bean.Slot">
+        SELECT wsf.slot_id,
+               wsf.dsp_slot_id
+        FROM web_slot_flow AS wsf
+    </select>
+
+
+</mapper>

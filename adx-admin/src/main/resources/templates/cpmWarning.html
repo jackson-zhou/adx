@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title>Cpm 预警</title>
+    <style>
+        table {
+            border-collapse: collapse;
+            width: 800px;
+            text-align: center;
+        }
+
+        table, td, th {
+            border: 1px solid black;
+        }
+    </style>
+</head>
+<body>
+<h3>异常上报顺序</h3>
+<span>只有点击数据，没有展示数据</span>
+<table>
+    <tbody>
+    <tr>
+        <th>渠道名称</th>
+        <th>广告位编号</th>
+        <th>广告位名称</th>
+        <th>数量</th>
+    </tr>
+    <tr th:each="item : ${escalation}">
+        <td th:text="${item.channelName}"></td>
+        <td th:text="${item.slotId}"></td>
+        <td th:text="${item.slotName}"></td>
+        <td th:text="${item.quantity}"></td>
+    </tr>
+    </tbody>
+</table>
+<h3>异常上报时间</h3>
+<span>开屏：曝光到点击 超过6秒异常 <br /> 信息流：曝光到点击 超过15秒异常</span>
+<table>
+    <tbody>
+    <tr>
+        <th>渠道名称</th>
+        <th>广告位编号</th>
+        <th>广告位名称</th>
+        <th>数量</th>
+    </tr>
+    <tr th:each="item : ${timeInterval}">
+        <td th:text="${item.channelName}"></td>
+        <td th:text="${item.slotId}"></td>
+        <td th:text="${item.slotName}"></td>
+        <td th:text="${item.quantity}"></td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

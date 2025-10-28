@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.WebDataMergeLogMapper">
+    <select id="getMaxCreateTime" resultType="com.dezhong.adx.admin.controller.bean.res.report.BaseDataMergeRes">
+        select max(create_time) as create_time,time_interval from web_data_merge_log where biz_state = 'UNSYNC'
+    </select>
+
+    <update id="updateBizState">
+        update web_data_merge_log set biz_state = 'SYNC',update_time = now() where create_time &lt;= #{createTime} and biz_state = 'UNSYNC'
+    </update>
+</mapper>

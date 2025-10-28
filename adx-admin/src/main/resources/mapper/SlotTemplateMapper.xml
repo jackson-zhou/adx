@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.SlotTemplateMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.SlotTemplate" id="SlotTemplateMap">
+        <result property="tpid" column="tpid" jdbcType="INTEGER"/>
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="adType" column="ad_type" jdbcType="INTEGER"/>
+        <result property="channelIds" column="channel_ids" jdbcType="VARCHAR"/>
+        <result property="textNum" column="text_num" jdbcType="INTEGER"/>
+        <result property="textType" column="text_type" jdbcType="VARCHAR"/>
+        <result property="textSize" column="text_size" jdbcType="VARCHAR"/>
+        <result property="imgNum" column="img_num" jdbcType="INTEGER"/>
+        <result property="imgStandard" column="img_standard" jdbcType="VARCHAR"/>
+        <result property="imgSize" column="img_size" jdbcType="VARCHAR"/>
+        <result property="imgSuffix" column="img_suffix" jdbcType="VARCHAR"/>
+        <result property="imgProportion" column="img_proportion" jdbcType="VARCHAR"/>
+        <result property="videoDuration" column="video_duration" jdbcType="INTEGER"/>
+        <result property="videoStandard" column="video_standard" jdbcType="VARCHAR"/>
+        <result property="videoSize" column="video_size" jdbcType="VARCHAR"/>
+        <result property="videoSuffix" column="video_suffix" jdbcType="VARCHAR"/>
+        <result property="videoProportion" column="video_proportion" jdbcType="VARCHAR"/>
+        <result property="status" column="status" jdbcType="INTEGER"/>
+        <result property="createTime" column="create_time" jdbcType="VARCHAR"/>
+    </resultMap>
+
+</mapper>
+

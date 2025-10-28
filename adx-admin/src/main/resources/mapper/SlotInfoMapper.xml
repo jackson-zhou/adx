@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.SlotInfoMapper">
+
+
+    <select id="getChannelSlotList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetChannelSlotRes">
+        SELECT
+        wai.app_id AS appId,
+        wsi.slot_id AS slotId,
+        wsi.channel_id AS channelId,
+        wsi.slot_name AS slotName,
+        wai.app_type AS appType,
+        wai.app_name AS appName,
+        wsi.slot_type_id AS slotTypeId,
+        wst.size_id AS sizeId,
+        wst.slot_size AS slotSize,
+        wsi.customize_size AS customizeSize,
+        wsi.slot_desc AS slotDesc,
+        wsi.is_dp AS isDp,
+        wsi.is_download AS isDownload,
+        wsi.slot_pv AS slotPv,
+        wsi.billing_type As billingType,
+        wsi.settlement_type AS settlementType,
+        wsi.low_price AS lowPrice,
+        wsi.budget AS budget,
+        wsi.is_enable AS isEnable,
+        wsi.image_url AS imageUrl,
+        wsi.create_time AS createTime
+        FROM
+        `web_slot_info` AS wsi
+        INNER JOIN `web_app_info` AS wai USING ( app_id )
+         LEFT JOIN `web_slot_size` AS wst USING (size_id)
+        <where>
+            <if test="channelId != null and channelId != 0">
+                wsi.channel_id = #{channelId}
+            </if>
+            <if test="req.appBundle != null and req.appBundle != ''">
+                AND wai.app_bundle LIKE CONCAT('%',#{req.appBundle},'%')
+            </if>
+            <if test="req.searchKey != null and req.searchKey != ''">
+                AND CONCAT(slot_name,slot_id) LIKE CONCAT ('%',#{req.searchKey},'%')
+            </if>
+            <if test="req.isEnable != null">
+                AND wsi.is_enable = #{req.isEnable}
+            </if>
+            <if test="req.appName != null and req.appName != ''">
+                AND wai.app_name = #{req.appName}
+            </if>
+            <if test="req.slotTypeId != null">
+                AND wsi.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.appId != null">
+                AND wsi.app_id = #{req.appId}
+            </if>
+        </where>
+    </select>
+    <select id="getChannelSlotReport"
+            resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetChannelSlotReportRes">
+        SELECT
+            wsi.slot_id AS slotId,
+            wsi.slot_name AS slotName,
+            <if test="req.isDate != null and req.isDate == 1">
+                report_date AS reportTime,
+            </if>
+            IFNULL(SUM(show_smt), 0) AS showSmt,
+            IFNULL(SUM(clk_smt), 0) AS clkSmt,
+            IFNULL(SUM(down_smt), 0) AS downSmt,
+            IFNULL(ROUND(SUM(clk_smt) / SUM(show_smt) * 100, 2), 0)            AS clickRate,
+            IFNULL(ROUND(SUM(income) / 10000000 / SUM(show_smt) * 1000, 2), 0) AS ecpm,
+            IFNULL(ROUND(SUM(income) / 10000000, 2), 0)                        AS income
+        FROM web_report_channel wrc
+        INNER JOIN web_slot_info wsi ON wrc.slot_id = wsi.slot_id
+        WHERE report_date BETWEEN #{req.startTime} AND #{req.endTime} AND wrc.channel_id = #{channelId}
+        <if test="req.appId != null">
+            AND wrc.app_id = #{req.appId}
+        </if>
+        <if test="req.slotId != null">
+            AND wrc.slot_id = #{req.slotId}
+        </if>
+        GROUP BY wrc.slot_id
+        <if test="req.isDate != null and req.isDate == 1">
+            ,wrc.report_date
+        </if>
+    </select>
+    <select id="downChannelSlotList" resultType="com.dezhong.adx.admin.controller.bean.res.slot.DownSlotRes">
+        SELECT
+        wsi.slot_id AS slotId,
+        wsi.slot_name AS slotName,
+        wuc.channel_id AS channelId,
+        wuc.channel_name AS channelName,
+        wuc.channel_type AS channelType,
+        wai.app_id AS appId,
+        wai.app_name AS appName,
+        wai.app_bundle AS appBundle,
+        wsi.slot_type_id AS slotTypeId,
+        wsi.size_id AS sizeId,
+        wss.slot_size AS slotSize,
+        wsi.customize_size AS customizeSize,
+        wsi.settlement_type AS settlementType,
+        wsi.low_price AS lowPrice,
+        wsi.is_enable AS isEnable,
+        wsi.update_time AS updateTime,
+        wsi.reason AS reason,
+        wsi.budget AS budget,
+        wsi.slot_pv AS slotPv,
+        wsi.billing_type AS billingType,
+        wsi.is_dp AS isDp,
+        wsi.is_download AS isDownload,
+        wsi.image_url AS imageUrl,
+        wsi.billing_type AS billingType
+        FROM web_slot_info AS wsi
+        LEFT JOIN web_user_channel AS wuc ON wsi.channel_id = wuc.channel_id
+        LEFT JOIN web_slot_size wss ON wsi.size_id = wss.size_id
+        LEFT JOIN web_app_info AS wai ON wsi.app_id = wai.app_id
+        <where>
+            <if test="req.settlementType != null">
+                wsi.settlement_type = #{req.settlementType}
+            </if>
+            <if test="req.channelId != null">
+                wsi.channel_id = #{req.channelId}
+            </if>
+            <if test="req.isEnable != null">
+                AND wsi.is_enable = #{req.isEnable}
+            </if>
+            <if test="req.slotTypeId != null">
+                AND wsi.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.sizeId != null and req.sizeId != ''">
+                AND wsi.size_id = #{req.sizeId}
+            </if>
+            <if test="req.customizeSize != null and req.customizeSize != ''">
+                AND CONCAT(wsi.customize_size) LIKE CONCAT('%',#{req.customizeSize},'%')
+            </if>
+            <if test="req.searchKey != null and req.searchKey != ''">
+                AND CONCAT(wsi.slot_id,wsi.slot_name,wai.app_name,wai.app_bundle) LIKE CONCAT('%',#{req.searchKey},'%')
+            </if>
+        </where>
+    </select>
+
+    <select id="getChannelDaraAllShow" resultType="java.lang.Double">
+	SELECT SUM(is_show) / COUNT(1) FROM web_report_ledger WHERE report_date BETWEEN #{req.startTime}
+	AND #{req.endTime}
+	AND channel_id = #{channelId}
+    </select>
+    <select id="getChannelSlotName" resultType="com.dezhong.adx.admin.controller.bean.res.slot.SlotNameRes">
+        SELECT
+            wsi.slot_id,
+            wsi.slot_name,
+        wai.app_type
+        FROM
+            web_slot_info AS wsi
+                INNER JOIN web_app_info AS wai ON (wsi.app_id = wai.app_id)
+        <where>
+            <if test="req.deleted == null or req.deleted == 0">
+                wsi.is_enable = 0 AND wsi.is_deleted = 0
+            </if>
+            <if test="req.channelId != null">
+                AND wsi.channel_id = #{req.channelId}
+            </if>
+            <if test="req.appType != null">
+                AND wai.app_type = #{req.appType}
+            </if>
+            <if test="req.searchKey != null">
+                AND CONCAT(wsi.slot_id,wsi.slot_name) LIKE CONCAT('%', #{req.searchKey}, '%')
+            </if>
+        </where>
+        ORDER BY
+            wsi.on_the_order DESC;
+    </select>
+</mapper>
+

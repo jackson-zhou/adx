@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.rtb.dao.mapper.DauConfigMapper">
+
+    <select id="selectDauConfig" resultType="com.dezhong.adx.rtb.bean.index.DspDauConfig">
+        SELECT wdsd.dsp_slot_id,
+               wdsd.dau_id,
+               wdsd.dau_proportion,
+               wdsd.dau_proportion_num,
+               wdsd.dau_proportion_set,
+               wdc.dau_num,
+               wdc.uniform_put,
+               wdc.ignore_qps
+        FROM web_dau_slot_dsp wdsd
+                 INNER JOIN web_dau_config wdc ON wdsd.dau_id = wdc.dau_id
+        WHERE wdsd.status = 0
+          and wdc.status = 0
+        GROUP BY wdsd.dsp_slot_id
+    </select>
+
+    <select id="selectUniformPut" resultType="com.dezhong.adx.rtb.bean.index.UniformPutDauConfig">
+        SELECT dau_id, dau_num, dau_name
+        FROM web_dau_config
+        WHERE `status` = 0
+          AND uniform_put = #{uniformPut}
+    </select>
+    <select id="selectDauProportionConfig" resultType="com.dezhong.adx.rtb.bean.index.DspDauProportionConfig">
+        SELECT wdsd.dsp_slot_id,
+               wdsd.dau_id,
+               wdsd.dau_proportion,
+               wdsd.dau_proportion_num,
+               wdsd.dau_proportion_set,
+               wdc.dau_name,
+               wdc.dau_num,
+               wdc.uniform_put,
+               wdc.ignore_qps
+        FROM web_dau_slot_dsp AS wdsd
+                 INNER JOIN web_dau_config AS wdc ON wdsd.dau_id = wdc.dau_id
+        WHERE wdsd.dau_id IN (SELECT dau_id FROM web_dau_slot_dsp WHERE dau_proportion > 0)
+          AND wdsd.status = 0
+          AND wdc.status = 0
+          AND wdc.uniform_put = 0
+        GROUP BY wdsd.dsp_slot_id;
+    </select>
+</mapper>

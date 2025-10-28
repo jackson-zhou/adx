@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.rtb.dao.mapper.LogDspUserReqMapper">
+    <insert id="addLogDspUserReq">
+        INSERT INTO `log_dsp_user_req`(`req_time`,`user_id`,`dsp_id`,`dsp_slot_id`,`is_fill`,`req_count`)
+        VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+             #{item.reqTime},#{item.userId},#{item.dspId},#{item.dspSlotId},#{item.isFill},#{item.reqCount}
+            )
+        </foreach>
+    </insert>
+
+    <select id="selectLimitUser" resultType="com.dezhong.adx.rtb.bean.DspUserReqLimitData">
+        SELECT
+            temp1.user_id userId,
+            COUNT(temp1.user_id) fillTypeCount,
+            temp1.dsp_id dspId,
+            temp1.dsp_slot_id dspSlotId,
+            temp1.is_fill fillFlag,
+            temp1.req_count reqCount,
+            date_format(temp1.disable_begin_time,'%Y-%m-%d %H:%i:%S') disableBeginTime
+        FROM (
+                 SELECT MIN(req_time) disable_begin_time,user_id, dsp_id, dsp_slot_id, is_fill, SUM(req_count) req_count FROM log_dsp_user_req
+                 WHERE date_format(req_time,'%Y-%m-%d') = #{reqTime}
+                 GROUP BY date_format(req_time,'%Y-%m-%d'), user_id, dsp_id, dsp_slot_id, is_fill
+             ) temp1
+        GROUP BY temp1.user_id
+        HAVING fillTypeCount = 1 AND fillFlag = #{fillFlag} AND reqCount >= #{reqCount}
+    </select>
+
+
+</mapper>

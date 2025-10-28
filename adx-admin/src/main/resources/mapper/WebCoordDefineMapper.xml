@@ -1,0 +1,374 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.WebCoordDefineMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.WebCoordDefine" id="WebCoordDefineMap">
+        <result property="timeHour" column="time_hour" jdbcType="INTEGER"/>
+        <result property="channelId" column="channel_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="downX" column="down_x" jdbcType="INTEGER"/>
+        <result property="downY" column="down_y" jdbcType="INTEGER"/>
+        <result property="upX" column="up_x" jdbcType="INTEGER"/>
+        <result property="upY" column="up_y" jdbcType="INTEGER"/>
+        <result property="ts" column="ts" jdbcType="INTEGER"/>
+        <result property="mark" column="mark" jdbcType="INTEGER"/>
+        <result property="uniClkSmt" column="uni_clk_smt" jdbcType="INTEGER"/>
+    </resultMap>
+    <select id="listPage" resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetCoordDefineListRes">
+        SELECT
+        wuc.channel_name,
+        wud.dsp_name,
+        wsi.slot_name,
+        wsd.dsp_slot_name,
+        temp.*
+        FROM
+        (SELECT
+        <if test="req.showType != null and req.showType == 2">
+            wcd.time_hour AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            LEFT(wcd.time_hour,8) AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 4">
+            LEFT(wcd.time_hour,6) AS timeHour,
+        </if>
+        wcd.channel_id,
+        wcd.dsp_id,
+        wcd.slot_id,
+        wcd.dsp_slot_id,
+        sum(wcd.sw) AS sw,
+        sum(wcd.sh) AS sh,
+        sum(wcd.down_x) AS downX,
+        sum(wcd.down_y) AS downY,
+        sum(wcd.up_x) AS upX,
+        sum(wcd.up_y) AS upY,
+        sum(wcd.ts) AS ts,
+        sum(wcd.tss) AS tss,
+        SUM(wcd.uni_clk_smt) AS uniClkSmt
+        FROM web_coord_define AS wcd
+        WHERE
+        time_hour BETWEEN CONCAT(#{req.startTime}) AND CONCAT(#{req.endTime})
+        <if test="req.channelId != null">
+            and channel_id = #{req.channelId}
+        </if>
+        <if test="req.dspId != null">
+            and dsp_id=#{req.dspId}
+        </if>
+        <if test="req.slotId != null">
+            and slot_id=#{req.slotId}
+        </if>
+        <if test="req.dspSlotId != null">
+            and dsp_slot_id = #{req.dspSlotId}
+        </if>
+        GROUP BY slot_id,dsp_slot_id
+        <if test="req.showType != null and req.showType == 2">
+            ,time_hour
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            ,LEFT(time_hour,8)
+        </if>
+        <if test="req.showType != null and req.showType == 4">
+            ,LEFT(time_hour,6)
+        </if>
+        UNION ALL
+        SELECT
+        <if test="req.showType != null and req.showType == 2">
+            wrm.time_hour AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            LEFT(wrm.time_hour,8) AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 4">
+            LEFT(wrm.time_hour,6) AS timeHour,
+        </if>
+        wrm.channel_id,
+        wrm.dsp_id,
+        wrm.slot_id,
+        wrm.dsp_slot_id,
+        0 AS sw,
+        0 AS sh,
+        0 AS downX,
+        0 AS downY,
+        0 AS upX,
+        0 AS upY,
+        0 AS ts,
+        0 AS tss,
+        0 AS uniClkSmt
+        FROM
+        web_report_mat AS wrm
+        WHERE
+        wrm.time_hour BETWEEN CONCAT(#{req.startTime}) AND CONCAT(#{req.endTime})
+        <if test="req.channelId != null">
+            and wrm.channel_id = #{req.channelId}
+        </if>
+        <if test="req.dspId != null">
+            and wrm.dsp_id=#{req.dspId}
+        </if>
+        <if test="req.slotId != null">
+            and wrm.slot_id=#{req.slotId}
+        </if>
+        <if test="req.dspSlotId != null">
+            and wrm.dsp_slot_id = #{req.dspSlotId}
+        </if>
+        GROUP BY
+        wrm.slot_id,
+        wrm.dsp_slot_id
+        <if test="req.showType != null and req.showType == 2">
+            ,wrm.time_hour
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.showType != null and req.showType == 4">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        ) temp
+        INNER JOIN web_user_channel AS wuc USING (channel_id)
+        INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        INNER JOIN web_slot_info AS wsi USING (slot_id)
+        INNER JOIN web_slot_dsp AS wsd USING (dsp_slot_id)
+        INNER JOIN web_app_info AS wai ON ( LEFT(wsi.slot_id, 5) = wai.app_id )
+        <where>
+            <if test="req.appType != null">
+                wai.app_type = #{req.appType}
+            </if>
+        </where>
+        GROUP BY
+        temp.slot_id,
+        temp.dsp_slot_id
+    </select>
+    <select id="groupByHour" resultType="com.dezhong.adx.admin.dao.entity.WebCoordDefine">
+        SELECT time_hour,
+               channel_id,
+               dsp_id,
+               slot_id,
+               dsp_slot_id,
+               SUM(sw)          AS sw,
+               SUM(sh)          AS sh,
+               SUM(down_x)      AS downX,
+               SUM(down_y)      AS downY,
+               SUM(up_x)        AS upX,
+               SUM(up_y)        AS upY,
+               SUM(uni_clk_smt) AS uniClkSmt,
+               SUM(ts)          AS ts,
+               SUM(tss)         AS tss,
+               1                AS mark
+        FROM web_coord_define
+        WHERE mark = #{mark}
+          AND time_hour &lt;= #{groupTime}
+        GROUP BY slot_id, dsp_slot_id, time_hour
+    </select>
+    <select id="downList" resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetCoordDefineListRes">
+        SELECT
+        wuc.channel_name,
+        wud.dsp_name,
+        wsi.slot_name,
+        wsd.dsp_slot_name,
+        temp.*
+        FROM
+        (SELECT
+        <if test="req.showType != null and req.showType == 2">
+            wcd.time_hour AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            LEFT(wcd.time_hour,8) AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 4">
+            LEFT(wcd.time_hour,6) AS timeHour,
+        </if>
+        wcd.channel_id,
+        wcd.dsp_id,
+        wcd.slot_id,
+        wcd.dsp_slot_id,
+        sum(wcd.sw) AS sw,
+        sum(wcd.sh) AS sh,
+        sum(wcd.down_x) AS downX,
+        sum(wcd.down_y) AS downY,
+        sum(wcd.up_x) AS upX,
+        sum(wcd.up_y) AS upY,
+        sum(wcd.ts) AS ts,
+        sum(wcd.tss) AS tss,
+        SUM(wcd.uni_clk_smt) AS uniClkSmt
+        FROM web_coord_define AS wcd
+        WHERE
+        time_hour BETWEEN CONCAT(#{req.startTime}) AND CONCAT(#{req.endTime})
+        <if test="req.channelId != null">
+            and channel_id = #{req.channelId}
+        </if>
+        <if test="req.dspId != null">
+            and dsp_id=#{req.dspId}
+        </if>
+        <if test="req.slotId != null">
+            and slot_id=#{req.slotId}
+        </if>
+        <if test="req.dspSlotId != null">
+            and dsp_slot_id = #{req.dspSlotId}
+        </if>
+        GROUP BY slot_id,dsp_slot_id
+        <if test="req.showType != null and req.showType == 2">
+            ,time_hour
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            ,LEFT(time_hour,8)
+        </if>
+        <if test="req.showType != null and req.showType == 4">
+            ,LEFT(time_hour,6)
+        </if>
+        UNION ALL
+        SELECT
+        <if test="req.showType != null and req.showType == 2">
+            wrm.time_hour AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            LEFT(wrm.time_hour,8) AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 4">
+            LEFT(wrm.time_hour,6) AS timeHour,
+        </if>
+        wrm.channel_id,
+        wrm.dsp_id,
+        wrm.slot_id,
+        wrm.dsp_slot_id,
+        0 AS sw,
+        0 AS sh,
+        0 AS downX,
+        0 AS downY,
+        0 AS upX,
+        0 AS upY,
+        0 AS ts,
+        0 AS tss,
+        0 AS uniClkSmt
+        FROM
+        web_report_mat AS wrm
+        WHERE
+        wrm.time_hour BETWEEN CONCAT(#{req.startTime}) AND CONCAT(#{req.endTime})
+        <if test="req.channelId != null">
+            and wrm.channel_id = #{req.channelId}
+        </if>
+        <if test="req.dspId != null">
+            and wrm.dsp_id=#{req.dspId}
+        </if>
+        <if test="req.slotId != null">
+            and wrm.slot_id=#{req.slotId}
+        </if>
+        <if test="req.dspSlotId != null">
+            and wrm.dsp_slot_id = #{req.dspSlotId}
+        </if>
+        GROUP BY
+        wrm.slot_id,
+        wrm.dsp_slot_id
+        <if test="req.showType != null and req.showType == 2">
+            ,wrm.time_hour
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.showType != null and req.showType == 4">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        ) temp
+        INNER JOIN web_user_channel AS wuc USING (channel_id)
+        INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        INNER JOIN web_slot_info AS wsi USING (slot_id)
+        INNER JOIN web_slot_dsp AS wsd USING (dsp_slot_id)
+        INNER JOIN web_app_info AS wai ON ( LEFT(wsi.slot_id, 5) = wai.app_id )
+        GROUP BY
+        temp.slot_id,
+        temp.dsp_slot_id
+    </select>
+    <select id="getClkCoord" resultType="com.dezhong.adx.admin.controller.bean.req.slot.GetClkCoordRes$ClkData">
+        SELECT * FROM (
+        SELECT dx AS x, dy AS y,time_hour_res
+        FROM log_bid_clk
+        WHERE
+        date_res = #{req.date}
+        <if test="req.slotId != null">
+            AND slot_id = #{req.slotId}
+        </if>
+        <if test="req.dspSlotId != null">
+            AND dsp_slot_id = #{req.dspSlotId}
+        </if>
+        ) as temp
+        ORDER BY time_hour_res DESC
+        LIMIT ${req.limit}
+    </select>
+    <select id="getClkCoordCsv" resultType="com.dezhong.adx.admin.controller.bean.req.slot.GetClkCoordCSVRes">
+        SELECT
+        temp2.dx,
+        temp2.dy,
+        temp2.ux,
+        temp2.uy,
+        temp2.sw,
+        temp2.sh,
+        temp2.extra_1 as sld,
+        temp2.slot_id,
+        temp2.channel_id,
+        temp2.dsp_id,
+        channel_name,
+        dsp_name,
+        slot_name,
+        dsp_slot_name,
+        dsp_slot_code
+        FROM
+        (
+        SELECT * FROM (
+        SELECT dx ,dy, ux, uy, sw, sh, slot_id,dsp_slot_id,channel_id,dsp_id,time_hour_res,extra_1
+        FROM log_bid_clk
+        WHERE
+        date_res = #{req.date}
+        <if test="req.slotId != null">
+            AND slot_id = #{req.slotId}
+        </if>
+        <if test="req.dspSlotId != null">
+            AND dsp_slot_id = #{req.dspSlotId}
+        </if>
+        ) as temp
+        ORDER BY time_hour_res DESC
+        LIMIT ${req.limit}
+        ) temp2
+        INNER JOIN web_user_channel USING ( channel_id )
+        INNER JOIN web_user_dsp USING ( dsp_id )
+        INNER JOIN web_slot_info USING ( slot_id )
+        INNER JOIN web_slot_dsp USING (
+        dsp_slot_id
+        )
+    </select>
+    <select id="macroReplacementWarning" resultType="com.dezhong.adx.admin.bean.MacroReplacementWarning">
+        SELECT wsi.slot_name,
+               wuc.channel_name,
+               wsd.dsp_slot_name,
+               wud.dsp_name,
+               res.*
+        FROM (SELECT sum(sw)     AS sw,
+                     sum(sh)     AS sh,
+                     sum(down_x) AS downX,
+                     sum(down_y) AS downY,
+                     sum(up_x)   AS upX,
+                     sum(up_y)   AS upY,
+                     sum(ts)     AS ts,
+                     sum(tss)    AS tss,
+                     slot_id,
+                     dsp_slot_id
+              FROM web_coord_define
+              WHERE time_hour BETWEEN #{startTime}
+                  AND #{endTime}
+                AND dsp_id = 2139
+              GROUP BY slot_id,
+                       dsp_slot_id
+             ) AS res
+                 INNER JOIN web_slot_info AS wsi USING (slot_id)
+                 INNER JOIN web_user_channel AS wuc USING (channel_id)
+                 INNER JOIN web_slot_dsp AS wsd USING (dsp_slot_id)
+                 INNER JOIN web_user_dsp AS wud USING (dsp_id)
+    </select>
+
+</mapper>
+
+
+
+
+
+
+

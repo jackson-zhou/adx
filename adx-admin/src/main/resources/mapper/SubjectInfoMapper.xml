@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.SubjectInfoMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.SubjectInfo" id="SubjectInfoMap">
+        <result property="subjectId" column="subject_id" jdbcType="INTEGER"/>
+        <result property="subjectName" column="subject_name" jdbcType="VARCHAR"/>
+        <result property="recipient" column="recipient" jdbcType="VARCHAR"/>
+        <result property="phoneNumber" column="phone_number" jdbcType="VARCHAR"/>
+        <result property="shippingAddress" column="shipping_address" jdbcType="VARCHAR"/>
+        <result property="billingItems" column="billing_items" jdbcType="VARCHAR"/>
+        <result property="unitName" column="unit_name" jdbcType="VARCHAR"/>
+        <result property="identifier" column="identifier" jdbcType="VARCHAR"/>
+        <result property="registeredAddressPhone" column="registered_address_phone" jdbcType="VARCHAR"/>
+        <result property="unitAccountName" column="unit_account_name" jdbcType="VARCHAR"/>
+        <result property="unitBankAccount" column="unit_bank_account" jdbcType="VARCHAR"/>
+    </resultMap>
+    <update id="channelSubjectUpdate">
+        UPDATE web_user_channel SET channel_subject = #{subjectId} WHERE channel_id = #{channelId}
+    </update>
+    <select id="getSubjectList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.subject.GetSubjectListRes">
+        SELECT a.*,b.subject_name AS contractingPartyName FROM (SELECT * FROM web_subject_info
+        <where>
+            <if test="req.subjectType != null">
+                subject_type = #{req.subjectType}
+            </if>
+            <if test="req.subjectName != null and req.subjectName != ''">
+                subject_name LIKE CONCAT('%',#{req.subjectName},'%')
+            </if>
+            <if test="req.contractingPartyId != null and req.contractingPartyId != ''">
+                contracting_party_id  = #{req.contractingPartyId}
+            </if>
+            <if test="channelId != null">
+                channel_subject = #{channelId}
+            </if>
+        </where>) AS a
+        LEFT JOIN  web_subject_info b on a.contracting_party_id = b.subject_id
+    </select>
+    <select id="downSubjectXlsx"
+            resultType="com.dezhong.adx.admin.controller.bean.res.subject.DownSubjectListRes">
+        SELECT * FROM web_subject_info
+        <where>
+            <if test="req.subjectType != null">
+                subject_type = #{req.subjectType}
+            </if>
+            <if test="req.subjectName != null and req.subjectName != ''">
+                subject_name LIKE CONCAT('%',#{req.subjectName},'%')
+            </if>
+            <if test="channelId != null">
+                channel_subject = #{channelId}
+            </if>
+        </where>
+    </select>
+
+</mapper>
+

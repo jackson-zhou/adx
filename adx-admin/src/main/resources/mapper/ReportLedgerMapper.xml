@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ReportLedgerMapper">
+    <select id="getLedgerList" resultType="com.dezhong.adx.admin.controller.bean.res.report.GetKnotDataRes">
+        SELECT
+        wuc.channel_name AS channelName,
+        wsi.slot_name AS slotName,
+        wsi.settlement_type AS settlementType,
+        wsi.low_price AS lowPrice,
+        wud.dsp_name AS dspName,
+        wsd.dsp_slot_name AS dspSlotName,
+        wsd.dsp_slot_code AS dspSlotCode,
+        wsd.budget AS budget,
+        temp.*
+        FROM (
+        SELECT
+        report_id AS reportId,
+        slot_id AS slotId,
+        report_date AS reportDate,
+        is_show AS isShow,
+        app_id AS appId,
+        channel_id AS channelId,
+        dsp_slot_id AS dspSlotId,
+        dsp_id AS dspId,
+        divided_into AS dividedInto,
+        deduction AS deduction,
+        set_show_name AS setShowName,
+        set_show_time AS setShowTime,
+        importer_name AS importerName,
+        importer_time AS importerTime,
+        IFNULL( SUM( show_smt ), 0 ) AS showSmt,
+        IFNULL( SUM( show_smt_expected ), 0 ) AS showSmtExpected,
+        IFNULL( SUM( clk_smt ), 0 ) AS clkSmt,
+        IFNULL( SUM( clk_smt_expected ), 0 ) AS clkSmtExpected,
+        IFNULL( ROUND( SUM( income ) / 10000000, 4 ), 0 ) AS income,
+        IFNULL( ROUND( SUM( income_expected ) / 10000000, 4 ), 0 ) AS incomeExpected,
+        IFNULL( ROUND( SUM( expenses ) / 10000000, 4 ), 0 ) AS Expenses,
+        IFNULL( ROUND( SUM( expenses_expected ) / 10000000, 4 ), 0 ) AS expensesExpected
+        FROM web_report_ledger
+
+        <where>
+            <if test="req.channelId != null">
+                channel_id = #{req.channelId}
+            </if>
+            <if test="req.appId != null">
+                AND app_id = #{req.appId}
+            </if>
+            <if test="req.slotId != null">
+                AND slot_id = #{req.slotId}
+            </if>
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.isShow != null">
+                AND is_show = #{req.isShow}
+            </if>
+
+            <if test="req.setShowName != null and req.setShowName != ''">
+                AND CONCAT(set_show_name) LIKE CONCAT('%',#{req.setShowName},'%')
+            </if>
+            <if test="req.setShowTime != null and req.setShowTime != ''">
+                AND CONCAT(set_show_time) LIKE CONCAT('%',#{req.setShowTime},'%')
+            </if>
+            <if test="req.importerName != null and req.importerName != ''">
+                AND CONCAT(importer_name) LIKE CONCAT('%',#{req.importerName},'%')
+            </if>
+            <if test="req.importerTime != null and req.importerTime != ''">
+                AND CONCAT(importer_time) LIKE CONCAT('%',#{req.importerTime},'%')
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND report_date BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+        </where>
+        GROUP BY
+        report_id,
+        slot_id,
+        app_id,
+        channel_id,
+        dsp_slot_id,
+        dsp_id
+        )temp
+        INNER JOIN web_slot_info AS wsi ON ( temp.slotId = wsi.slot_id )
+        INNER JOIN web_user_channel AS wuc ON ( temp.channelId = wuc.channel_id )
+        INNER JOIN web_user_dsp AS wud ON ( temp.dspId = wud.dsp_id
+        <if test="req.dspType != null">
+            AND wud.dsp_type = #{req.dspType}
+        </if>
+        )
+        INNER JOIN web_slot_dsp AS wsd ON ( temp.dspSlotId = wsd.dsp_slot_id )
+        <if test="req.budget != null and req.budget != ''">
+            AND FIND_IN_SET(#{req.budget},wsd.budget)
+        </if>
+        <if test="req.slotTypeId != null">
+            AND wsd.slot_type_id = #{req.slotTypeId}
+        </if>
+        <if test="req.budget != null and req.budget != ''">
+            AND FIND_IN_SET(#{req.budget},wsd.budget)
+        </if>
+    </select>
+
+    <select id="downLedgerList" resultType="com.dezhong.adx.admin.controller.bean.res.report.DownLedgerListRes">
+        SELECT
+        wuc.channel_name AS channelName,
+        wsi.slot_name AS slotName,
+        wsi.settlement_type AS settlementType,
+        wsi.low_price AS lowPrice,
+        wud.dsp_name AS dspName,
+        wsd.dsp_slot_name AS dspSlotName,
+        wsd.dsp_slot_code AS dspSlotCode,
+        wsd.budget AS budget,
+        wsd.tag AS tag,
+        temp.*
+        FROM (
+        SELECT
+        report_id AS reportId,
+        slot_id AS slotId,
+        report_date AS reportDate,
+        is_show AS isShow,
+        app_id AS appId,
+        channel_id AS channelId,
+        dsp_slot_id AS dspSlotId,
+        dsp_id AS dspId,
+        divided_into AS dividedInto,
+        deduction AS deduction,
+        settle_way AS settleWay,
+        IFNULL( SUM( show_smt ), 0 ) AS showSmt,
+        IFNULL( SUM( show_smt_expected ), 0 ) AS showSmtExpected,
+        IFNULL( SUM( clk_smt ), 0 ) AS clkSmt,
+        IFNULL( SUM( clk_smt_expected ), 0 ) AS clkSmtExpected,
+        IFNULL( ROUND( SUM( income ) / 10000000, 4 ), 0 ) AS income,
+        IFNULL( ROUND( SUM( income_expected ) / 10000000, 4 ), 0 ) AS incomeExpected,
+        IFNULL( ROUND( SUM( expenses ) / 10000000, 4 ), 0 ) AS Expenses,
+        IFNULL( ROUND( SUM( expenses_expected ) / 10000000, 4 ), 0 ) AS expensesExpected
+        FROM web_report_ledger
+        <where>
+            <if test="req.channelId != null">
+                channel_id = #{req.channelId}
+            </if>
+            <if test="req.appId != null">
+                AND app_id = #{req.appId}
+            </if>
+            <if test="req.slotId != null">
+                AND slot_id = #{req.slotId}
+            </if>
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.isShow != null">
+                AND is_show = #{req.isShow}
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                <![CDATA[
+                      AND report_date >= #{req.startTime} AND report_date <= #{req.endTime}
+                ]]>
+            </if>
+        </where>
+        GROUP BY
+        report_id,
+        slot_id,
+        app_id,
+        channel_id,
+        dsp_slot_id,
+        dsp_id
+        )temp
+        INNER JOIN web_slot_info AS wsi ON ( temp.slotId = wsi.slot_id )
+        INNER JOIN web_user_channel AS wuc ON ( temp.channelId = wuc.channel_id )
+        INNER JOIN web_user_dsp AS wud ON ( temp.dspId = wud.dsp_id )
+        INNER JOIN web_slot_dsp AS wsd ON ( temp.dspSlotId = wsd.dsp_slot_id )
+        <if test="req.budget != null and req.budget != ''">
+            AND FIND_IN_SET(#{req.budget},wsd.budget)
+        </if>
+        <if test="req.slotTypeId != null">
+            AND wsi.slot_type_id = #{req.slotTypeId}
+        </if>
+    </select>
+
+    <!--        IFNULL( SUM( wrl.down_smt_expected ), 0 )                       AS downSmtExpected, -->
+
+
+    <update id="deductionLedger">
+        UPDATE web_report_ledger SET
+        <if test="req.incomeExpected != null">
+            income_expected = #{req.incomeExpected} * 10000000
+        </if>
+        <if test="req.percentage != null">
+            ,expenses_expected = (#{req.percentage} * #{req.incomeExpected}) * 10000000
+        </if>
+        <if test="req.deduction != null">
+            ,show_smt_expected = show_smt * #{req.deduction}
+            ,clk_smt_expected = clk_smt * #{req.deduction}
+        </if>
+        <if test="req.deduction != null">
+            ,divided_into = #{req.percentage}
+        </if>
+        <if test="req.percentage != null">
+            ,deduction = #{req.deduction}
+        </if>
+        <if test="req.percentage != null">
+            ,set_show_name = #{req.setShowName}
+        </if>
+        <if test="req.percentage != null">
+            ,set_show_time = #{req.setShowTime}
+        </if>
+        <where>
+            <if test="req.reportId != null">
+                report_id = #{req.reportId}
+            </if>
+        </where>
+    </update>
+    <!--  ,down_smt_expected = down_smt_expected - (down_smt_expected * #{req.deduction})  -->
+
+
+    <select id="isShow" resultType="com.dezhong.adx.admin.dao.entity.ReportLedger">
+        SELECT
+        report_date AS reportDate,
+        slot_id AS slotId,
+        dsp_slot_id AS dspSlotId,
+        app_id AS appId,
+        channel_id AS channelId,
+        dsp_id AS dspId,
+        settle_way AS settleWay,
+        IFNULL( SUM(show_smt), 0 ) AS showSmt,
+        IFNULL( SUM( show_smt_expected ), 0 ) AS showSmtExpected,
+        IFNULL( SUM(clk_smt), 0 ) AS clkSmt,
+        IFNULL( SUM( clk_smt_expected ), 0 ) AS clkSmtExpected,
+        IFNULL( SUM( down_smt_expected ), 0 ) AS downSmtExpected,
+        IFNULL( SUM( expenses ), 0 ) AS expenses,
+        IFNULL( SUM( expenses_expected ), 0 ) AS expensesExpected,
+        IFNULL( SUM( income ), 0 ) AS income,
+        IFNULL( SUM( income_expected ), 0 ) AS incomeExpected
+        FROM web_report_ledger
+
+        <where>
+            <if test="slotId != null">
+                slot_id = #{slotId}
+            </if>
+            <if test="reportData != null">
+                AND report_date = #{reportData}
+            </if>
+            <if test="dspSlotId != null">
+                AND dsp_slot_id = #{dspSlotId}
+            </if>
+            <if test="slotId != null and reportData != null">
+                AND is_show = 1
+            </if>
+        </where>
+
+        GROUP BY
+        report_date,
+        <if test="dspSlotId != null">
+            dsp_slot_id,
+        </if>
+        slot_id
+    </select>
+    <!--             IFNULL( ROUND( SUM( income ) / 10000000, 2 ), 0 ) AS income    -->
+
+    <select id="slotShowSum" resultType="com.dezhong.adx.admin.dao.entity.ReportLedger">
+        SELECT LEFT(report_date, 6)              AS reportDate,
+               slot_id                           AS slotId,
+               dsp_slot_id                       AS dspSlotId,
+               app_id                            AS appId,
+               channel_id                        AS channelId,
+               dsp_id                            AS dspId,
+               settle_way                        AS settleWay,
+               IFNULL(SUM(show_smt), 0)          AS showSmt,
+               IFNULL(SUM(show_smt_expected), 0) AS showSmtExpected,
+               IFNULL(SUM(clk_smt), 0)           AS clkSmt,
+               IFNULL(SUM(clk_smt_expected), 0)  AS clkSmtExpected,
+               IFNULL(SUM(down_smt_expected), 0) AS downSmtExpected,
+               IFNULL(SUM(expenses), 0)          AS expenses,
+               IFNULL(SUM(expenses_expected), 0) AS expensesExpected,
+               IFNULL(SUM(income), 0)            AS income,
+               IFNULL(SUM(income_expected), 0)   AS incomeExpected
+        FROM web_report_ledger
+        WHERE slot_id = #{slotId}
+          AND LEFT(report_date, 6) = #{reportData}
+          AND is_show = 1
+        GROUP BY LEFT(report_date, 6),
+                 slot_id;
+    </select>
+
+
+<!--    此方法用于结算报表自动结算时获取数据 -->
+    <select id="getAutoClearLedgerList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetReportLedgerListRes">
+        SELECT
+        wsi.settlement_type AS settlementType,
+        temp.*
+        FROM
+        (SELECT
+        report_id AS reportId,
+        slot_id AS slotId,
+        report_date AS reportDate,
+        is_show AS isShow,
+        app_id AS appId,
+        channel_id AS channelId,
+        dsp_slot_id AS dspSlotId,
+        dsp_id AS dspId,
+        divided_into AS dividedInto,
+        deduction AS deduction,
+        set_show_time AS setShowTime,
+        IFNULL( SUM( show_smt ), 0 ) AS showSmt,
+        IFNULL( SUM( show_smt_expected ), 0 ) AS showSmtExpected,
+        IFNULL( SUM( clk_smt ), 0 ) AS clkSmt,
+        IFNULL( SUM( clk_smt_expected ), 0 ) AS clkSmtExpected,
+        IFNULL( ROUND( SUM( income ) / 10000000, 4 ), 0 ) AS income,
+        IFNULL( ROUND( SUM( income_expected ) / 10000000, 4 ), 0 ) AS incomeExpected,
+        IFNULL( ROUND( SUM( expenses ) / 10000000, 4 ), 0 ) AS Expenses,
+        IFNULL( ROUND( SUM( expenses_expected ) / 10000000, 4 ), 0 ) AS expensesExpected
+        FROM web_report_ledger
+        <where>
+            <if test="req.reportDate != null and req.reportDate != ''">
+                AND CONCAT(report_date) LIKE CONCAT('%',#{req.reportDate},'%')
+            </if>
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+        </where>
+        GROUP BY
+        report_id,
+        slot_id,
+        app_id,
+        channel_id,
+        dsp_slot_id,
+        dsp_id) temp
+        INNER JOIN web_slot_info AS wsi ON ( temp.slotId = wsi.slot_id )
+    </select>
+</mapper>

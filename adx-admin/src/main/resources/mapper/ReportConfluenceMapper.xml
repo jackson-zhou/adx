@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ReportConfluenceMapper">
+    <select id="getConfluenceList" resultType="com.dezhong.adx.admin.controller.bean.res.report.GetConfluenceListRes">
+        SELECT * FROM web_report_confluence
+        <where>
+            <if test="req.channelId != null">
+                channel_id = #{req.channelId}
+            </if>
+            <if test="req.isAccount != null">
+                AND is_account = #{req.isAccount}
+            </if>
+            <if test="req.isRight != null">
+                AND is_right = #{req.isRight}
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                <![CDATA[
+                     AND report_date >= #{req.startTime} AND report_date <= #{req.endTime}
+                ]]>
+            </if>
+        </where>
+    </select>
+
+    <select id="downDetailCFList" resultType="com.dezhong.adx.admin.controller.bean.res.report.DownDetailListRes">
+        SELECT
+        wrd.report_id AS reportId,
+        wrd.slot_id AS slotId,
+        wrd.channel_id AS channelId,
+        wrd.report_date AS reportDate,
+        wsi.slot_name AS slotName,
+        wuc.channel_name AS channelName,
+        wrd.show_smt_expected AS showSmtExpected,
+        wrd.clk_smt_expected AS clkSmtExpected,
+        IFNULL( ROUND( SUM( wrd.expenses_expected ) / 10000000, 2 ), 0 ) AS expensesExpected,
+        wrd.is_right AS isRight,
+        wrd.remark AS Remark
+        FROM web_report_detail AS wrd
+        INNER JOIN web_slot_info AS wsi ON(wrd.slot_id = wsi.slot_id)
+        INNER JOIN web_user_channel AS wuc ON(wsi.channel_id = wuc.channel_id)
+        <where>
+            <if test="req.channelId != null">
+                wrd.channel_id = #{req.channelId}
+            </if>
+<!--            <if test="req.isAccount != null">-->
+<!--                AND is_account = #{req.isAccount}-->
+<!--            </if>-->
+<!--            <if test="req.isRight != null">-->
+<!--                AND is_right = #{req.isRight}-->
+<!--            </if>-->
+            <if test="req.reportDate != null">
+                AND wrd.report_date = #{req.reportDate}
+            </if>
+        </where>
+        GROUP BY
+        wrd.report_id,
+        wrd.slot_id,
+        wrd.report_date,
+        wsi.slot_name,
+        wuc.channel_name,
+        wrd.show_smt_expected,
+        wrd.clk_smt_expected,
+        wrd.is_right,
+        wrd.remark
+        ORDER BY wrd.report_date DESC
+    </select>
+
+    <select id="getMediaReconciliationList" resultType="com.dezhong.adx.admin.controller.bean.res.report.MediaReconciliationRes">
+        SELECT * FROM web_report_confluence
+        <where>
+            <if test="channelId != null and channelId != 0">
+                channel_id = #{channelId}
+            </if>
+
+            <if test="req.isTicket != null">
+                AND is_ticket = #{req.isTicket}
+            </if>
+            <if test="req.isAccount != null">
+                AND is_account = #{req.isAccount}
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.finishTime != null and req.finishTime != ''">
+                <![CDATA[
+                     AND report_date >= #{req.startTime} AND report_date <= #{req.finishTime}
+                ]]>
+            </if>
+        </where>
+    </select>
+</mapper>

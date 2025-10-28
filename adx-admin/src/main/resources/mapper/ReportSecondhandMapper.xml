@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ReportSecondhandMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.ReportSecondhand" id="ReportSecondhandMap">
+        <result property="secondHandId" column="second_hand_id" jdbcType="INTEGER"/>
+        <result property="timeHour" column="time_hour" jdbcType="INTEGER"/>
+        <result property="channelId" column="channel_id" jdbcType="INTEGER"/>
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="numberFilters" column="number_filters" jdbcType="INTEGER"/>
+        <result property="reqTotal" column="req_total" jdbcType="INTEGER"/>
+        <result property="interfaceTotal" column="interface_total" jdbcType="INTEGER"/>
+        <result property="filterPercentage" column="filter_percentage" jdbcType="VARCHAR"/>
+        <result property="mark" column="mark" jdbcType="INTEGER"/>
+    </resultMap>
+    <select id="getAllSecondhandInfo" resultType="com.dezhong.adx.admin.dao.entity.ReportSecondhand">
+        SELECT
+            time_hour AS timeHour,
+            channel_id AS channelId,
+            slot_id AS slotId,
+            dsp_id AS dspId,
+            dsp_slot_id AS dspSlotId,
+            IFNULL( SUM( number_filters ), 0 ) AS numberFilters,
+            IFNULL( SUM( req_total ), 0 ) AS reqTotal,
+            IFNULL( SUM( interface_total ), 0 ) AS interfaceTotal,
+            IFNULL( SUM( number_filters ) / SUM( req_total ) * 100, 4 ) AS FilterPercentage
+        FROM
+            `web_report_secondhand`
+        WHERE
+            time_hour BETWEEN CONCAT(#{time}, '00')
+                AND CONCAT(#{time}, '23')
+        GROUP BY
+            time_hour,
+            channel_id,
+            slot_id,
+            dsp_id,
+            dsp_slot_id
+    </select>
+    <select id="groupSecondhand" resultType="com.dezhong.adx.admin.dao.entity.ReportSecondhand">
+        SELECT time_hour                                             AS timeHour,
+               channel_id                                            AS channelId,
+               slot_id                                               AS slotId,
+               dsp_id                                                AS dspId,
+               dsp_slot_id                                           AS dspSlotId,
+               IFNULL(SUM(number_filters), 0)                        AS numberFilters,
+               IFNULL(SUM(req_total), 0)                             AS reqTotal,
+               IFNULL(SUM(interface_total), 0)                       AS interfaceTotal,
+               IFNULL(SUM(number_filters) / SUM(req_total) * 100, 4) AS FilterPercentage,
+               1                                                     AS mark
+        FROM `web_report_secondhand`
+        WHERE time_hour = #{time}
+          AND mark = #{mark}
+        GROUP BY time_hour, channel_id, slot_id, dsp_id, dsp_slot_id
+    </select>
+    <select id="getReportSecondhand"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetReportSecondhandRes">
+        SELECT
+        wrs.second_hand_id AS secondHandId,
+        <if test="req.showType != null and req.showType == 0">
+            wrs.time_hour AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 1">
+            LEFT(wrs.time_hour, 8) AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 2">
+            LEFT(wrs.time_hour, 6) AS timeHour,
+        </if>
+        wuc.channel_id AS channelId,
+        wuc.channel_name AS channelName,
+        wsi.slot_id AS slotId,
+        wsi.slot_name AS slotName,
+        wud.dsp_id AS dspId,
+        wud.dsp_name AS dspName,
+        wsd.dsp_slot_id AS dspSlotId,
+        wsd.dsp_slot_name AS dspSlotName,
+        IFNULL( SUM( wrs.number_filters ), 0 ) AS numberFilters,
+        IFNULL( SUM( wrs.req_total ), 0 ) AS reqTotal,
+        IFNULL( SUM( wrs.interface_total ), 0 ) AS interfaceTotal,
+        IFNULL( SUM( wrs.number_filters ) / SUM( wrs.req_total ) * 100, 4 ) AS FilterPercentage
+        FROM
+        web_report_secondhand AS wrs
+        INNER JOIN web_user_dsp AS wud ON ( wrs.dsp_id = wud.dsp_id )
+        INNER JOIN web_user_channel AS wuc ON ( wrs.channel_id = wuc.channel_id )
+        INNER JOIN web_slot_dsp AS wsd ON ( wrs.dsp_slot_id = wsd.dsp_slot_id )
+        INNER JOIN web_slot_info AS wsi ON ( wrs.slot_id = wsi.slot_id )
+        <where>
+            <if test="req.startTime != null and req.endTime != null and req.showType != null and req.showType == 0">
+                wrs.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.startTime != null and req.endTime != null and req.showType != null and req.showType == 1">
+                LEFT(wrs.time_hour, 8) BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.startTime != null and req.endTime != null and req.showType != null and req.showType == 2">
+                LEFT(wrs.time_hour, 6) BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.dspId != null">
+                AND wrs.dsp_id = #{req.dspId}
+            </if>
+            <if test="req.channelId != null">
+                AND wrs.channel_id = #{req.channelId}
+            </if>
+            <if test="req.slotId != null">
+                AND wrs.slot_id = #{req.slotId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND wrs.dsp_slot_id = #{req.dspSlotId}
+            </if>
+        </where>
+        GROUP BY
+        <if test="req.showType != null and req.showType == 0">
+            wrs.time_hour,
+        </if>
+        <if test="req.showType != null and req.showType == 1">
+            LEFT(wrs.time_hour, 8),
+        </if>
+        <if test="req.showType != null and req.showType == 2">
+            LEFT(wrs.time_hour, 6),
+        </if>
+        wrs.channel_id,
+        wrs.slot_id,
+        wrs.dsp_id,
+        wrs.dsp_slot_id
+    </select>
+
+</mapper>
+

@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.DspUserReqLimitCKMapper">
+
+    <insert id="addDspUserReqLimit">
+        insert into dsp_user_req_limit (user_id,dsp_id,dsp_slot_id,disable_begin_time,disable_end_time,create_time)
+        select user_id,dsp_id,dsp_slot_id,disable_begin_time,addDays(disable_begin_time,#{req.limitDays}),create_time
+        from (
+                 select user_id,dsp_id,dsp_slot_id,minMerge(minReqTime) as disable_begin_time,toDateTime(maxMerge(maxCreateTime)) as create_time,
+                        sumMerge(isFill) as fill ,sumMerge(reqCount) as reqSum
+                 from (select * from dsp_user_req_limit_v limit #{req.offSetNum},#{req.pageSize} ) temp
+                 group by user_id, dsp_id,dsp_slot_id
+                 having fill = #{req.fillFlag} and reqSum > #{req.limitCount}
+             ) tmep2
+    </insert>
+
+    <select id="getTotalRows" resultType="java.lang.Long">
+        select count(1) from dsp_user_req_limit_v
+    </select>
+
+    <select id="getNextTime" resultType="java.lang.String">
+        SELECT max(create_time) createTime FROM dsp_user_req_limit
+        <if test="createTime != null and createTime != ''">
+            WHERE create_time &gt;= #{createTime}
+        </if>
+    </select>
+
+    <select id="getLimitDspUserSize" resultType="java.lang.Long">
+        select count(1) from (
+        SELECT user_id,dsp_id,dsp_slot_id FROM dsp_user_req_limit
+        <if test="disableBeginTime != null and disableBeginTime != ''">
+            WHERE disable_begin_time &gt;= #{disableBeginTime}
+        </if>
+        GROUP BY user_id,dsp_id,dsp_slot_id
+        ) durl
+    </select>
+
+    <select id="getLimitDspUserTotal" resultType="java.lang.Long">
+        SELECT count(1) FROM dsp_user_req_limit
+        WHERE create_time &gt; #{beginCreateTime} and create_time &lt;= #{endCreateTime}
+    </select>
+
+    <select id="selectLimitDspUser" resultType="com.dezhong.adx.admin.bean.DspUserReqLimitData">
+        SELECT * FROM
+        (SELECT user_id,dsp_slot_id,create_time FROM dsp_user_req_limit WHERE create_time &gt; #{req.beginCreateTime} and create_time &lt;= #{req.endCreateTime})
+        ORDER BY create_time ASC
+        LIMIT #{req.offSetNum},#{req.pageSize}
+    </select>
+
+    <update id="mergePartition">
+        optimize table dsp_user_req_limit final
+    </update>
+
+    <select id="getUnLimitDspUserTotal" resultType="java.lang.Long">
+        SELECT count(1) FROM dsp_user_req_limit
+        WHERE addDays(disable_begin_time,#{limitDays}) &lt;= #{disableEndTime}
+    </select>
+
+    <select id="getUnLimitDspUserTotalByDateTime" resultType="java.lang.Long">
+        SELECT count(1) FROM ${tableName}
+        WHERE disable_begin_time &gt;= #{beginTime} AND disable_begin_time &lt; #{endTime}
+    </select>
+
+    <select id="selectUnLimitDspUser" resultType="com.dezhong.adx.admin.bean.DspUserReqLimitData">
+        SELECT * FROM (
+          SELECT user_id,dsp_slot_id,disable_begin_time,disable_end_time FROM dsp_user_req_limit
+          WHERE addDays(disable_begin_time,#{req.limitDays}) &lt;= #{req.disableEndTime}
+        )
+        ORDER BY disable_begin_time ASC
+        LIMIT #{req.offSetNum},#{req.pageSize}
+    </select>
+
+    <select id="selectUnLimitDspUserByDateTime" resultType="com.dezhong.adx.admin.bean.DspUserReqLimitData">
+        SELECT * FROM (
+        SELECT user_id,dsp_slot_id,disable_begin_time FROM ${req.tableName} WHERE disable_begin_time &gt;= #{req.beginTime} and disable_begin_time &lt; #{req.endTime}
+        ) ORDER BY disable_begin_time ASC limit #{req.offSetNum},#{req.pageSize}
+    </select>
+
+    <delete id="delLimitDspUserByDateTime">
+        ALTER TABLE dsp_user_req_limit DELETE WHERE disable_begin_time &gt;= #{req.beginTime} and disable_begin_time &lt; #{req.endTime}
+    </delete>
+
+    <select id="countDelLimitDspUserByDateTime" resultType="java.lang.Long">
+        SELECT count(1) FROM dsp_user_req_limit WHERE disable_begin_time &gt;= #{req.beginTime} and disable_begin_time &lt; #{req.endTime}
+    </select>
+
+    <delete id="delDspUserFreqUnLimit">
+        ALTER TABLE dsp_user_req_limit DELETE WHERE disable_end_time &lt;= #{disableEndTime}
+    </delete>
+
+    <select id="countDelDspUserFreqUnLimit" resultType="java.lang.Long">
+        SELECT count(1) FROM dsp_user_req_limit WHERE disable_end_time &lt;= #{disableEndTime}
+    </select>
+
+    <update id="renameTab">
+        rename table log_dsp_user_req to log_dsp_user_req_cp
+    </update>
+
+    <update id="createTab">
+        create table log_dsp_user_req
+        (
+            req_time    DateTime64(3) comment '请求时间',
+            user_id     String             default '' comment '用户ID',
+            dsp_id      Int32              default 0 comment 'DSPID',
+            dsp_slot_id Int32              default 0 comment 'DSP广告位id',
+            is_fill     Int64              default 0 comment '是否填充0无1有',
+            req_count   Int64              default 0 comment '请求次数',
+            create_time Nullable(DateTime) default now()
+        )
+            engine = MergeTree PARTITION BY toYYYYMMDD(req_time)
+        PRIMARY KEY (req_time, user_id, dsp_slot_id)
+        ORDER BY (req_time, user_id, dsp_slot_id)
+        SETTINGS index_granularity = 8192;
+    </update>
+
+    <select id="getTable" resultType="java.lang.Integer">
+        select dsp_id from ${tabName} limit 1
+    </select>
+
+    <insert id="addOldDataToNewTab">
+        insert into log_dsp_user_req (req_time,user_id,dsp_id,dsp_slot_id,is_fill,req_count,create_time)
+        select req_time,user_id,dsp_id,dsp_slot_id,is_fill,req_count,create_time from ${tabName}
+        where create_time between #{beginTime} and #{endTime}
+    </insert>
+
+    <update id="delUserReqLimitView">
+        drop table dsp_user_req_limit_v
+    </update>
+
+    <update id="createUserReqLimitView">
+        CREATE MATERIALIZED VIEW  dsp_user_req_limit_v
+            (
+             `minReqTime` AggregateFunction(min, DateTime64(3)),
+             `user_id` String,
+             `dsp_id` Int32,
+             `dsp_slot_id` Int32,
+             `isFill` AggregateFunction(sum, Int64),
+             `reqCount` AggregateFunction(sum, Int64),
+             `maxCreateTime` AggregateFunction(max, Nullable(DateTime))
+            )
+            ENGINE = AggregatingMergeTree
+                ORDER BY (user_id, dsp_id, dsp_slot_id)
+                SETTINGS index_granularity = 8192
+        AS
+        SELECT
+            minState(req_time) AS minReqTime,
+            user_id,
+            dsp_id,
+            dsp_slot_id,
+            sumState(is_fill) AS isFill,
+            sumState(req_count) AS reqCount,
+            maxState(create_time) AS maxCreateTime
+        FROM log_dsp_user_req
+        GROUP BY
+            user_id,
+            dsp_id,
+            dsp_slot_id
+    </update>
+
+    <update id="dropTab">
+        drop table ${tabName}
+    </update>
+
+    <update id="optimizeUserLimit">
+        OPTIMIZE TABLE adx.dsp_user_req_limit PARTITION ${partitionId} FINAL
+    </update>
+</mapper>

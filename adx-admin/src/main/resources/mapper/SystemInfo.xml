@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.SysDataMapper">
+
+    <select id="getSystemList" resultType="com.dezhong.adx.admin.controller.bean.res.report.GetSystemListRes">
+        SELECT * FROM web_sys_dict_data WHERE dict_type = 'UoZd7MUisG6vd6XB';
+    </select>
+
+
+</mapper>

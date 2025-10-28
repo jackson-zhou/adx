@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.DspUserReqLimitMapper">
+    <insert id="addDspUserReqLimit">
+        INSERT INTO `dsp_user_req_limit`(`user_id`,`dsp_id`,`dsp_slot_id`,`disable_begin_time`,`disable_end_time`)
+        SELECT temp2.userId,temp2.dspId,temp2.dspSlotId,temp2.disableBeginTime,adddate(temp2.disableBeginTime,#{limitDays}) disableEndTime FROM
+            (
+                SELECT
+                    temp1.user_id userId,
+                    count(temp1.user_id) fillTypeCount,
+                    temp1.dsp_id dspId,
+                    temp1.dsp_slot_id dspSlotId,
+                    temp1.is_fill fillFlag,
+                    temp1.req_count reqCount,
+                    date_format(temp1.disable_begin_time,'%Y-%m-%d %H:%i:%S') disableBeginTime
+                FROM (
+                         SELECT MIN(req_time) disable_begin_time,user_id, dsp_id, dsp_slot_id, is_fill, SUM(req_count) req_count from log_dsp_user_req
+                         GROUP BY user_id, dsp_id, dsp_slot_id, is_fill
+                     ) temp1
+                GROUP BY temp1.user_id
+                HAVING fillTypeCount = 1 AND fillFlag = #{fillFlag} AND reqCount > #{limitCount}
+            ) temp2
+    </insert>
+
+
+    <select id="getNextTime" resultType="java.lang.String">
+        select max(create_time) from dsp_user_req_limit
+        <if test="createTime != null and createTime != ''">
+            where create_time &gt;= #{createTime}
+        </if>
+    </select>
+
+    <select id="getLimitDspUserSize" resultType="java.lang.Long">
+        select count(1) from (
+        SELECT user_id,dsp_id,dsp_slot_id FROM dsp_user_req_limit
+        <if test="disableBeginTime != null and disableBeginTime != ''">
+            WHERE disable_begin_time &gt;= #{disableBeginTime}
+        </if>
+        GROUP BY user_id,dsp_id,dsp_slot_id
+        ) durl
+    </select>
+
+    <select id="selectLimitDspUser" resultType="com.dezhong.adx.admin.bean.DspUserReqLimitData">
+        SELECT user_id,dsp_id,dsp_slot_id FROM dsp_user_req_limit
+        <if test="createTime != null and createTime != ''">
+            WHERE create_time &gt;= #{createTime}
+        </if>
+        GROUP BY user_id,dsp_id,dsp_slot_id
+    </select>
+
+    <select id="selectUnLimitDspUser" resultType="com.dezhong.adx.admin.bean.DspUserReqLimitData">
+        SELECT user_id,dsp_id,dsp_slot_id FROM dsp_user_req_limit
+        WHERE adddate(disable_begin_time,#{limitDays}) &lt;= #{disableEndTime}
+        GROUP BY user_id,dsp_id,dsp_slot_id
+    </select>
+
+    <delete id="delDspUserFreqUnLimit">
+        DELETE FROM dsp_user_req_limit WHERE disable_end_time &lt;= #{disableEndTime}
+    </delete>
+</mapper>

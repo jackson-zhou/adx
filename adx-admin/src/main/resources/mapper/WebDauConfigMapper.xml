@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.WebDauConfigMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.WebDauConfig" id="WebDauConfigMap">
+        <result property="dauId" column="dau_id" jdbcType="INTEGER"/>
+        <result property="dauName" column="dau_name" jdbcType="VARCHAR"/>
+        <result property="dauNum" column="dau_num" jdbcType="INTEGER"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+        <result property="updateBy" column="update_by" jdbcType="VARCHAR"/>
+    </resultMap>
+    <select id="selectDauList" resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetDauListRes">
+        SELECT
+            wdc.dau_name AS dauName,
+            wdc.dau_num AS dauNum,
+            wdc.dau_id AS dauId,
+            wdc.status AS status,
+            wdc.uniform_put AS uniformPut,
+            wdc.ignore_qps AS ignoreQps,
+            IFNULL( SUM( wrm.res_smt ), 0 ) AS resSmt,
+            IFNULL( SUM( wrm.uni_show_smt ), 0 ) AS uniShowSmt,
+            IFNULL( SUM( wrm.uni_clk_smt ), 0 ) AS uniClkSmt,
+            IFNULL( SUM( wrm.dp_smt ), 0 ) AS dpSmt,
+            IFNULL( ROUND( SUM( wrm.res_smt ) / SUM( wrm.req_smt )* 100, 2 ), 0 ) AS fillingRate,
+            IFNULL( ROUND( SUM( wrm.uni_clk_smt )/ SUM( wrm.uni_show_smt )* 100, 2 ), 0 ) AS clickRate,
+            IFNULL( ROUND( SUM( wrm.dp_smt )/ SUM( wrm.dp_clk_smt )* 100, 2 ), 0 ) AS dpRate,
+            IFNULL( ROUND( SUM( wrm.uni_show_smt )/ SUM( wrm.res_smt )* 100, 2 ), 0 ) AS showRat,
+            IFNULL(
+            CONCAT( ROUND( SUM( wrm.deeplink_number ) / SUM( wrm.res_smt ) * 100, 2 ), '', '%' ),
+            '0.00%'
+            ) AS deeplinkNumberProportion,
+            IFNULL( SUM( dau_dsp_slot_req_smt ), 0 ) AS dauDspSlotReqSmt
+        FROM
+        (
+        select * from web_dau_config
+        <where>
+            <if test="req.status != null">
+                AND status = #{req.status}
+            </if>
+        </where>
+        ) AS wdc
+        LEFT JOIN web_dau_slot_dsp AS wdsd ON wdc.dau_id = wdsd.dau_id  AND wdsd.status = 0
+        LEFT JOIN (
+            SELECT
+                dsp_slot_id,
+                IFNULL( SUM( res_smt ), 0 ) AS res_smt,
+                IFNULL( SUM( uni_show_smt ), 0 ) AS uni_show_smt,
+                IFNULL( SUM( uni_clk_smt ), 0 ) AS uni_clk_smt,
+                IFNULL( SUM( dp_smt ), 0 ) AS dp_smt,
+                IFNULL( SUM( req_smt ), 0 ) AS req_smt,
+                IFNULL( SUM( dp_clk_smt ), 0 ) AS dp_clk_smt,
+                IFNULL( SUM( deeplink_number ), 0 ) AS deeplink_number,
+                IFNULL( SUM( dau_dsp_slot_req_smt ), 0 ) AS dau_dsp_slot_req_smt,
+                dau_conf_id
+            FROM
+                web_report_mat
+            WHERE
+                time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+                GROUP BY dsp_slot_id,dau_conf_id
+            ) AS wrm ON wrm.dsp_slot_id = wdsd.dsp_slot_id and wrm.dau_conf_id = wdsd.dau_id
+        <where>
+            <if test="req.dauName != null and req.dauName != ''">
+                AND wdc.dau_name LIKE CONCAT ('%',#{req.dauName},'%')
+            </if>
+        </where>
+        GROUP BY wdc.dau_id
+    </select>
+    <select id="selectDauDetailList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetDauDetailListRes">
+        SELECT
+		wsd.dsp_slot_name,
+        temp.*
+        FROM
+        (
+        select * from
+        web_dau_config
+        where dau_id = #{req.dauId}
+        ) AS wdc
+        JOIN web_dau_slot_dsp AS wdsd ON wdc.dau_id = wdsd.dau_id AND wdsd.status = 0
+        JOIN (
+            SELECT
+            dsp_slot_id,
+            IFNULL( SUM( wrm.res_smt ), 0 ) AS resSmt,
+            IFNULL( SUM( wrm.uni_show_smt ), 0 ) AS uniShowSmt,
+            IFNULL( SUM( wrm.uni_clk_smt ), 0 ) AS uniClkSmt,
+            IFNULL( SUM( wrm.dp_smt ), 0 ) AS dpSmt,
+            IFNULL( ROUND( SUM( wrm.res_smt ) / SUM( wrm.req_smt )* 100, 2 ), 0 ) AS fillingRate,
+            IFNULL( ROUND( SUM( wrm.uni_clk_smt )/ SUM( wrm.uni_show_smt )* 100, 2 ), 0 ) AS clickRate,
+            IFNULL( ROUND( SUM( wrm.dp_smt )/ SUM( wrm.dp_clk_smt )* 100, 2 ), 0 ) AS dpRate,
+            IFNULL( ROUND( SUM( wrm.uni_show_smt )/ SUM( wrm.res_smt )* 100, 2 ), 0 ) AS showRat,
+            IFNULL(CONCAT( ROUND( SUM( wrm.deeplink_number ) / SUM( wrm.res_smt ) * 100, 2 ), '', '%' ),'0.00%') AS deeplinkNumberProportion,
+            IFNULL( SUM( dau_dsp_slot_req_smt ), 0 ) AS dauDspSlotReqSmt,
+            dau_conf_id
+            FROM
+            web_report_mat as wrm
+            WHERE time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+            AND dau_conf_id = #{req.dauId}
+            GROUP BY
+            wrm.dsp_slot_id
+        ) AS temp ON temp.dsp_slot_id = wdsd.dsp_slot_id and temp.dau_conf_id = wdsd.dau_id
+		JOIN web_slot_dsp AS wsd ON temp.dsp_slot_id = wsd.dsp_slot_id
+    </select>
+
+</mapper>
+

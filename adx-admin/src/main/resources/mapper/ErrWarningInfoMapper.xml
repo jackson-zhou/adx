@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ErrWarningInfoMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.ErrWarningInfo" id="ErrWarningInfoMap">
+        <result property="timeKey" column="time_key" jdbcType="INTEGER"/>
+        <result property="channelId" column="channel_id" jdbcType="INTEGER"/>
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="appId" column="app_id" jdbcType="INTEGER"/>
+        <result property="eventType" column="event_type" jdbcType="VARCHAR"/>
+        <result property="data" column="data" jdbcType="VARCHAR"/>
+        <result property="errData" column="err_data" jdbcType="VARCHAR"/>
+        <result property="errType" column="err_type" jdbcType="INTEGER"/>
+    </resultMap>
+    <select id="statisticalAbnormalUaData" resultType="com.dezhong.adx.admin.bean.UaWarningInfo">
+        SELECT
+            temp.*,
+            wuc.channel_name,
+            wsi.slot_name
+        FROM
+            ( SELECT channel_id, slot_id, sum( count ) AS quantity FROM log_err_warning_info AS lewi
+               WHERE time_key BETWEEN #{startTime} AND #{endTime} GROUP BY channel_id, slot_id ) temp
+                INNER JOIN web_user_channel AS wuc USING ( channel_id )
+                INNER JOIN web_slot_info AS wsi USING ( slot_id )
+        ORDER BY temp.quantity DESC
+    </select>
+
+
+</mapper>
+

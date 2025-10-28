@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.OnTheOrderMapper">
+
+    <update id="userDspOnTheOrder">
+        UPDATE web_user_dsp SET on_the_order = on_the_order + 1 WHERE dsp_id = #{req.onTheOrderId}
+    </update>
+
+    <update id="userChannelOnTheOrder">
+        UPDATE web_user_channel SET on_the_order = on_the_order + 1 WHERE channel_id = #{req.onTheOrderId}
+    </update>
+
+    <update id="slotInfoOnTheOrder">
+        UPDATE web_slot_info SET on_the_order = on_the_order + 1 WHERE slot_id = #{req.onTheOrderId}
+    </update>
+
+    <update id="slotDspOnTheOrder">
+        UPDATE web_slot_dsp SET on_the_order = on_the_order + 1 WHERE dsp_slot_id = #{req.onTheOrderId}
+    </update>
+
+    <update id="appInfoOnTheOrder">
+        UPDATE web_app_info SET on_the_order = on_the_order + 1 WHERE app_id = #{req.onTheOrderId}
+    </update>
+
+    <update id="budgetTypeOnTheOrder">
+        UPDATE web_budget_type SET on_the_order = on_the_order + 1 WHERE budget_id = #{req.onTheOrderId}
+    </update>
+
+    <update id="slotSizeOnTheOrder">
+        UPDATE web_slot_size SET on_the_order = on_the_order + 1 WHERE size_id = #{req.onTheOrderId}
+    </update>
+</mapper>

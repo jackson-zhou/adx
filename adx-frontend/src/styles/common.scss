@@ -1,0 +1,104 @@
+@import './variables.scss';
+// 动画
+@import './vue-transition.scss';
+// ele样式覆盖
+@import './element-ui.scss';
+
+@import './sidebar.scss';
+
+
+a {
+  text-decoration: none;
+  color: #333;
+
+}
+
+* {
+  outline: none;
+}
+
+html, body, #app {
+  //width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+// 关于 图标 CSS 的设置
+[class^="iconfont icon-"] {
+  color: $--base-color;
+  font-family: "iconfont", serif !important;
+  /* 以下内容参照第三方图标库本身的规则 */
+  font-size: 18px !important;
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.avue-input-icon__item i, .avue-crud__icon--small {
+  font-family: "iconfont", serif !important;
+  /* 以下内容参照第三方图标库本身的规则 */
+  font-size: 24px !important;
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.el-menu-item [class^=icon-] {
+  margin-right: 5px;
+  width: 24px;
+  text-align: center;
+  font-size: 18px;
+  vertical-align: middle;
+}
+
+.el-submenu [class^=icon-] {
+  vertical-align: middle;
+  margin-right: 5px;
+  width: 24px;
+  text-align: center;
+  font-size: 18px;
+}
+/* chrome */ 
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button { 
+    -webkit-appearance: none; 
+}
+/* 火狐浏览器 */
+input[type="number"]{ 
+    -moz-appearance: textfield; 
+}
+.el-table__body{
+  width: 100%!important;
+}
+
+/*这里是：table的合计*/
+// .el-table{
+//   display: flex;
+//   flex-direction: column;
+// }
+.el-table .cell{
+  overflow:visible;
+}
+/* order默认值为0，只需将表体order置为1即可移到最后，这样合计行就上移到表体上方 */
+// .el-table__body-wrapper {
+//   order: 1;
+// }
+// 如果你的"价格1或者日期加了fixed,那你需要加上这俩行代码，但是加了以后，这俩行可能会影响到其他页面，所以合计页面的都不加fixed"
+// .el-table__fixed-body-wrapper {
+//    top: 100px !important;
+// }
+
+// .el-table__fixed-footer-wrapper {
+//   z-index: 0;
+//   top: 60px;
+// }
+.el-table__row--level-1{
+  background: #bdffc5bf !important;
+}
+.el-table__footer-wrapper tbody td{
+  background: #fafafa;
+}
+.el-table__fixed-footer-wrapper tbody td{
+  background: #fafafa;
+}
