@@ -19,6 +19,7 @@ import com.dezhong.adx.rtb.manager.ltmb.LtmbRequestServiceImpl;
 import com.dezhong.adx.rtb.manager.luoying.LuoYingRequestServiceImpl;
 import com.dezhong.adx.rtb.manager.maihan.MaiHanRequestImpl;
 import com.dezhong.adx.rtb.manager.meitu.MeiTuRequestServiceImpl;
+import com.dezhong.adx.rtb.manager.microengine.MicroEngineRequestServiceImpl;
 import com.dezhong.adx.rtb.manager.meiyue.MeiYueRequestServiceImpl;
 import com.dezhong.adx.rtb.manager.mitu.MiTuRequestServiceImpl;
 import com.dezhong.adx.rtb.manager.paijin.PaiJinRequestServiceImpl;
@@ -101,6 +102,7 @@ public enum SdDspEnum {
     ZHIXING(2035, "广泽之行", ApplicationUtil.getBean(UniteRequestServiceImpl.class)),
     ZHANYUYIDONG(2036, "章鱼移动", ApplicationUtil.getBean(ZyydRequestServiceImpl.class)),
     MEITU(2037, "美图", ApplicationUtil.getBean(MeiTuRequestServiceImpl.class)),
+    MICROENGINE(2061, "MicroEngine", ApplicationUtil.getBean(MicroEngineRequestServiceImpl.class)),
     TONGCHENG(2038, "同程", ApplicationUtil.getBean(TongChengRequestServiceImpl.class)),
     DUOMENG(2039, "多盟", ApplicationUtil.getBean(DuoMengRequestServiceImpl.class)),
     LEYI(2040, "乐奕", ApplicationUtil.getBean(LeYiRequestServiceImpl.class)),
