@@ -27,13 +27,13 @@ import java.util.Map;
 public class MicroEngineRequestServiceImpl extends RequestService {
 
     @Resource
-    private MicroEngineParamAdapter microEngineParamAdapter;
+    private MicroEngineAdapter microEngineAdapter;
 
     @Override
     public List<BidResponse> bidding(BidRequest bidRequest, Slot slot) {
         try {
             MicroEngineConfig config = parseConfig(slot);
-            MicroEngineBidRequest requestDTO = microEngineParamAdapter.getRequest(bidRequest, slot);
+            MicroEngineBidRequest requestDTO = microEngineAdapter.getRequest(bidRequest, slot);
             if (requestDTO == null) {
                 return Collections.emptyList();
             }
@@ -43,6 +43,10 @@ public class MicroEngineRequestServiceImpl extends RequestService {
             }
             Map<String, String> header = buildHeader(config);
             String url = buildRequestUrl(slot.getBidUrl(), config);
+            if (log.isInfoEnabled()) {
+                log.info("microengine http request -> slotId:{}, dspId:{}, url:{}, header:{}, body:{}",
+                        slot.getSlotId(), slot.getDspId(), url, header, JSON.toJSONString(requestDTO));
+            }
             String content = NetUtil.httpPost(slot.getDspName(), url, requestDTO, header);
             if (!StringUtils.hasText(content)) {
                 if (flagLog) {
@@ -53,11 +57,15 @@ public class MicroEngineRequestServiceImpl extends RequestService {
             if (flagLog) {
                 log.info("microengine slotId:{}, res:{}", slot.getSlotId(), content);
             }
+            log.info("microengine http response -> slotId:{}, dspId:{}, raw:{}", slot.getSlotId(), slot.getDspId(), content);
             MicroEngineBidResponse responseDTO = JSON.parseObject(content, MicroEngineBidResponse.class);
-            BidResponse bidResponse = microEngineParamAdapter.getResponse(requestDTO, responseDTO, bidRequest, slot);
+            BidResponse bidResponse = microEngineAdapter.getResponse(requestDTO, responseDTO, bidRequest, slot);
             if (bidResponse != null) {
+                log.info("microengine slotId:{}, build bidResponse id:{}, impid:{}, winPrice:{}",
+                        slot.getSlotId(), bidResponse.getId(), bidResponse.getImpid(), bidResponse.getWinPrice());
                 return Collections.singletonList(bidResponse);
             }
+            log.info("microengine slotId:{}, bidResponse null after parsing", slot.getSlotId());
         } catch (Exception e) {
             elog.error("执行[microengine] 异常 message:{}", e.getMessage(), e);
         }
@@ -94,6 +102,9 @@ public class MicroEngineRequestServiceImpl extends RequestService {
             return baseUrl;
         }
         if (config == null || !StringUtils.hasText(config.getMid())) {
+            return baseUrl;
+        }
+        if (baseUrl.contains("mid=")) {
             return baseUrl;
         }
         if (baseUrl.contains("?")) {

@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>AdX技术文档_双层结构</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="adx-技术文档双层结构小结-技术详情">AdX 技术文档（双层结构：小结
++ 技术详情）</h1>
+<blockquote>
+<p>小结：这套 AdX
+是“预算接单—流量出货—对账结算—扣量拿利”的中枢。当前已能用后台手动扣量管利润；未来可加“流量质量评分
++ 动态扣量 + 扶持提醒”，把钱挣得更稳更可控。</p>
+</blockquote>
+<hr />
+<h2 id="引言与目的">1. 引言与目的</h2>
+<ul>
+<li>文档目的：说明 AdX
+如何承接预算与流量、如何记账与扣量；并给出质量评估、动态策略、部署运维的落地方案。</li>
+<li>使用场景：当前为单预算 +
+单流量主场景，弱化多方实时竞价，聚焦调度、结算与利润管理。</li>
+</ul>
+<blockquote>
+<p>小结：现在就能投、能看账、能扣量赚钱；后续还能更聪明地“该扣就扣、该扶就扶”。</p>
+</blockquote>
+<hr />
+<h2 id="架构概览示意图-说明">2. 架构概览（示意图 + 说明）</h2>
+<figure>
+<img src="diagrams/diagram01.svg" alt="图 1 架构概览" />
+<figcaption aria-hidden="true">图 1 架构概览</figcaption>
+</figure>
+<p><a href="diagrams/diagram01.png">下载 PNG</a></p>
+<ul>
+<li>实时层：<code>adx-rtb/</code>
+接预算与流量请求，生成原始曝光、点击、收入、支出。</li>
+<li>策略层：规划中的策略引擎，承载扣量、分层、质量评分。</li>
+<li>数据层：MySQL 存储核心报表表，日志仓用于大数据分析。</li>
+<li>运营层：<code>adx-admin</code> + <code>adx-frontend</code>
+提供可视化配置、报表、扣量、对账。</li>
+</ul>
+<blockquote>
+<p>小结：一头接预算，一头接流量，中间做策略与记账；后台即可“看账、改扣量、导出”。</p>
+</blockquote>
+<hr />
+<h2 id="数据流程现状与增强">3. 数据流程（现状与增强）</h2>
+<figure>
+<img src="diagrams/diagram02.svg" alt="图 2 数据流程" />
+<figcaption aria-hidden="true">图 2 数据流程</figcaption>
+</figure>
+<p><a href="diagrams/diagram02.png">下载 PNG</a></p>
+<ul>
+<li>关键表：
+<ul>
+<li><code>web_report_ledger</code>：按广告位 +
+日期汇总，持有原始/预期指标、扣量比例、分成比例、操作者信息。</li>
+<li><code>web_report_detail</code>：明细级记录，支持单条扣量与备注。</li>
+<li><code>web_report_channel</code> /
+<code>web_report_dist</code>：渠道、媒体维度的聚合。</li>
+</ul></li>
+</ul>
+<blockquote>
+<p>小结：原始数据与扣量后的预期数据双轨保存，既能赚钱又能对账。</p>
+</blockquote>
+<hr />
+<h2 id="功能模块概览">4. 功能模块概览</h2>
+<figure>
+<img src="diagrams/diagram03.svg" alt="图 3 功能模块" />
+<figcaption aria-hidden="true">图 3 功能模块</figcaption>
+</figure>
+<p><a href="diagrams/diagram03.png">下载 PNG</a></p>
+<ul>
+<li>每个模块建议配一张后台截图或接口示意（后续补充），提升视觉效果。</li>
+</ul>
+<hr />
+<h2 id="扣量机制现状与示意">5. 扣量机制（现状）与示意</h2>
+<h3 id="后台入口">5.1 后台入口</h3>
+<ul>
+<li>页面：<code>adx-frontend/src/views/manage/account/detail/index.vue</code>（扣量设置弹窗）。</li>
+<li>API：
+<ul>
+<li><code>PUT /report/detail/buckle</code> →
+<code>ReportDetailServiceImpl.buckle(...)</code>（单条明细）。</li>
+<li><code>PUT /report/detail/deduction</code>（内部调用）→
+<code>KnotDateServiceImpl.deductionLedger(...)</code>（按比例批量）。</li>
+</ul></li>
+</ul>
+<h3 id="数据写入流程">5.2 数据写入流程</h3>
+<figure>
+<img src="diagrams/diagram04.svg" alt="图 4 扣量写入流程" />
+<figcaption aria-hidden="true">图 4 扣量写入流程</figcaption>
+</figure>
+<p><a href="diagrams/diagram04.png">下载 PNG</a></p>
+<ul>
+<li>批量扣量：按比例重算
+<code>show_smt_expected</code>、<code>clk_smt_expected</code>、<code>expenses_expected</code>
+等字段。</li>
+<li>手工扣量：直接改写目标明细的预期值并记录备注。</li>
+</ul>
+<blockquote>
+<p>小结：两种扣量方式都保留原始值与预期值，核账时可追溯。</p>
+</blockquote>
+<hr />
+<h2 id="扣量策略落地示例">6. 扣量策略落地示例</h2>
+<h3 id="当日扣量案例">6.1 当日扣量案例</h3>
+<table>
+<colgroup>
+<col style="width: 34%" />
+<col style="width: 9%" />
+<col style="width: 21%" />
+<col style="width: 34%" />
+</colgroup>
+<thead>
+<tr>
+<th>指标</th>
+<th>原始值</th>
+<th>扣量 15% 后预期值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>展示数 <code>show_smt</code></td>
+<td>1,000</td>
+<td>850</td>
+<td>扣量比例 0.85</td>
+</tr>
+<tr>
+<td>点击数 <code>clk_smt</code></td>
+<td>120</td>
+<td>102</td>
+<td>同比缩放</td>
+</tr>
+<tr>
+<td>收入 <code>income</code> (元)</td>
+<td>500</td>
+<td>500</td>
+<td>收入保持不变</td>
+</tr>
+<tr>
+<td>支出 <code>expenses</code> (元)</td>
+<td>300</td>
+<td>255</td>
+<td>分成比例 0.51 → 500 × 0.51</td>
+</tr>
+<tr>
+<td>分成比例 <code>divided_into</code></td>
+<td>0.51</td>
+<td>0.51</td>
+<td>记录供审计</td>
+</tr>
+<tr>
+<td>扣量比例 <code>deduction</code></td>
+<td>0.85</td>
+<td>0.85</td>
+<td>记录供审计</td>
+</tr>
+<tr>
+<td>操作者 <code>set_show_name</code></td>
+<td>张三</td>
+<td>张三</td>
+<td>保留操作者</td>
+</tr>
+<tr>
+<td>操作时间 <code>set_show_time</code></td>
+<td>18:05</td>
+<td>18:05</td>
+<td>保留操作时间</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>流程：后台输入扣量比例 → 系统写入 <code>web_report_ledger</code>
+预期字段 → 导出“原始 vs 预期”报表对账。</p>
+</blockquote>
+<h3 id="策略引擎规划图">6.2 策略引擎规划图</h3>
+<figure>
+<img src="diagrams/diagram05.svg" alt="图 5 扣量策略引擎" />
+<figcaption aria-hidden="true">图 5 扣量策略引擎</figcaption>
+</figure>
+<p><a href="diagrams/diagram05.png">下载 PNG</a></p>
+<ul>
+<li>分层示意表：</li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 12%" />
+<col style="width: 36%" />
+<col style="width: 14%" />
+<col style="width: 36%" />
+</colgroup>
+<thead>
+<tr>
+<th>广告主等级</th>
+<th>评估标准</th>
+<th>建议扣量区间</th>
+<th>运营动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S</td>
+<td>ROI ≥ 150%，回款稳定</td>
+<td>5% - 8%</td>
+<td>保持稳定，重点客户</td>
+</tr>
+<tr>
+<td>A</td>
+<td>ROI 100% - 150%，无重大投诉</td>
+<td>8% - 12%</td>
+<td>主要利润贡献</td>
+</tr>
+<tr>
+<td>B</td>
+<td>ROI 70% - 100%，待扶持</td>
+<td>12% - 18%</td>
+<td>搭配扶持策略 + 辅助优化</td>
+</tr>
+<tr>
+<td>C</td>
+<td>ROI &lt; 70%，或存在风险标签</td>
+<td>18% - 25%</td>
+<td>严格控制，必要时暂停或降级</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="流量质量与扶持流程">7. 流量质量与扶持流程</h2>
+<figure>
+<img src="diagrams/diagram06.svg" alt="图 6 质量与扶持流程" />
+<figcaption aria-hidden="true">图 6 质量与扶持流程</figcaption>
+</figure>
+<p><a href="diagrams/diagram06.png">下载 PNG</a></p>
+<ul>
+<li>扶持期动作：降低扣量 + 提供素材/定向建议 + A/B 测试。</li>
+<li>复盘：对扶持案例做周报，成功则恢复扣量，失败则转入风控。</li>
+</ul>
+<blockquote>
+<p>小结：质量评分支撑“扣得准”，扶持流程确保“该扶就扶”。</p>
+</blockquote>
+<hr />
+<h2 id="监控预警与对账">8. 监控、预警与对账</h2>
+<figure>
+<img src="diagrams/diagram07.svg" alt="图 7 监控与对账流程" />
+<figcaption aria-hidden="true">图 7 监控与对账流程</figcaption>
+</figure>
+<p><a href="diagrams/diagram07.png">下载 PNG</a></p>
+<ul>
+<li>推荐指标：
+<ul>
+<li>扣量：日扣量、扣量率、超阈值客户列表。</li>
+<li>利润：净利润、毛利率、ROAS、ARPU。</li>
+<li>风控：异常点击、作弊标签命中率、媒体投诉率。</li>
+</ul></li>
+<li>对账流程：
+<ul>
+<li>每日导出原始/预期数据对比 → 媒体/广告主对账 → 留存盖章。</li>
+<li>异常触发 → 复核 → 调整策略或回滚 → 记录闭环。</li>
+</ul></li>
+</ul>
+<hr />
+<h2 id="mvp-成果与迭代路线">9. MVP 成果与迭代路线</h2>
+<h3 id="mvp已完成">9.1 MVP（已完成）</h3>
+<ul>
+<li>手工扣量（比例 + 单条）、报表导出、审计留痕。</li>
+<li>日常对账流程、基础监控面板。</li>
+</ul>
+<h3 id="短期迭代1-2-个月">9.2 短期迭代（1-2 个月）</h3>
+<ul>
+<li>按广告主/媒体分层的批量扣量。</li>
+<li>质量评分初版（规则阈值）。</li>
+<li>扣量异常告警。</li>
+<li>预期收益：利润率 +3~5%，异常扣量 -20%。</li>
+<li>风险：策略过严导致合作紧张 → 需预设回滚。</li>
+</ul>
+<h3 id="中期迭代3-6-个月">9.3 中期迭代（3-6 个月）</h3>
+<ul>
+<li>策略引擎服务化（支持多维权重配置）。</li>
+<li>扶持工作台（自动生成优化建议）。</li>
+<li>指标看板与周报自动化。</li>
+<li>预期收益：毛利 +8~12%，续投率 +10%。</li>
+<li>风险：策略复杂度增加 → 需完善配置管理与测试。</li>
+</ul>
+<hr />
+<h2 id="部署与资源建议">10. 部署与资源建议</h2>
+<figure>
+<img src="diagrams/diagram08.svg" alt="图 8 部署拓扑" />
+<figcaption aria-hidden="true">图 8 部署拓扑</figcaption>
+</figure>
+<p><a href="diagrams/diagram08.png">下载 PNG</a></p>
+<ul>
+<li>基础资源：
+<ul>
+<li><code>adx-rtb</code>：4C8G × 2，支持横向扩容。</li>
+<li><code>adx-admin</code>：2C4G。</li>
+<li>MySQL：4C16G（主库）+ 只读副本。</li>
+<li>日志：对象存储保留 ≥30 天热数据。</li>
+</ul></li>
+<li>运维建议：
+<ul>
+<li>Docker/K8s 或者轻量容器化部署。</li>
+<li>蓝绿/灰度以便策略调整时平滑上线。</li>
+<li>关键配置（扣量比例、策略脚本）应备份并建立审批流。</li>
+</ul></li>
+</ul>
+<hr />
+<h2 id="代码锚点速查">11. 代码锚点速查</h2>
+<ul>
+<li>批量扣量：<code>adx-admin/src/main/java/.../KnotDateServiceImpl.java#deductionLedger</code></li>
+<li>批量
+SQL：<code>adx-admin/src/main/resources/mapper/ReportLedgerMapper.xml#deductionLedger</code></li>
+<li>单条扣量：<code>adx-admin/src/main/java/.../ReportDetailServiceImpl.java#buckle</code></li>
+<li>报表实体：<code>adx-admin/src/main/java/.../dao/entity/ReportLedger.java</code></li>
+<li>前端表单：<code>adx-frontend/src/views/manage/account/detail/index.vue</code></li>
+<li>API
+调用：<code>adx-frontend/src/api/manage/account/detail.js</code></li>
+<li>任务/调度：<code>adx-job-admin/</code>（可扩展监控、自动化任务）</li>
+</ul>
+<hr />
+<h2 id="附录">12. 附录</h2>
+<h3 id="字段速查">12.1 字段速查</h3>
+<table>
+<colgroup>
+<col style="width: 29%" />
+<col style="width: 38%" />
+<col style="width: 9%" />
+<col style="width: 22%" />
+</colgroup>
+<thead>
+<tr>
+<th>字段</th>
+<th>说明</th>
+<th>类型</th>
+<th>所属表</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>show_smt</code></td>
+<td>原始展示数</td>
+<td>INT</td>
+<td><code>web_report_ledger</code></td>
+</tr>
+<tr>
+<td><code>show_smt_expected</code></td>
+<td>扣量后展示数</td>
+<td>INT</td>
+<td><code>web_report_ledger</code></td>
+</tr>
+<tr>
+<td><code>clk_smt</code> / <code>clk_smt_expected</code></td>
+<td>原始/预期点击数</td>
+<td>INT</td>
+<td><code>web_report_ledger</code></td>
+</tr>
+<tr>
+<td><code>income</code> / <code>income_expected</code></td>
+<td>收入原始/预期（乘 1e7 存储）</td>
+<td>BIGINT</td>
+<td><code>web_report_ledger</code></td>
+</tr>
+<tr>
+<td><code>expenses</code> / <code>expenses_expected</code></td>
+<td>支出原始/预期</td>
+<td>BIGINT</td>
+<td><code>web_report_ledger</code></td>
+</tr>
+<tr>
+<td><code>deduction</code></td>
+<td>扣量比例（0~1）</td>
+<td>DECIMAL</td>
+<td><code>web_report_ledger</code></td>
+</tr>
+<tr>
+<td><code>divided_into</code></td>
+<td>分成比例</td>
+<td>DECIMAL</td>
+<td><code>web_report_ledger</code></td>
+</tr>
+<tr>
+<td><code>remark</code></td>
+<td>运营备注</td>
+<td>VARCHAR</td>
+<td><code>web_report_detail</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="接口速查">12.2 接口速查</h3>
+<ul>
+<li><code>PUT /report/detail/buckle</code>：单条明细调整。</li>
+<li><code>PUT /report/detail/is/right</code>：对账标记。</li>
+<li><code>GET /report/detail/select</code>：明细报表查询。</li>
+<li>（规划）<code>POST /strategy/deduction/rules</code>：策略规则配置。</li>
+</ul>
+<hr />
+<h3 id="结语">结语</h3>
+<ul>
+<li>现在：已经可以通过后台“手工或批量扣量”并保留原始数据，确保对账透明。</li>
+<li>未来：引入质量评分与策略引擎，实现“扣得精准、扶得及时、赚得可控”，并配套监控、预警与运维保障。</li>
+</ul>
+</body>
+</html>

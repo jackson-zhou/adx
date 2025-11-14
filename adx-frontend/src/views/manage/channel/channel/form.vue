@@ -210,7 +210,7 @@ const form = {
   contactPhone: undefined,
   mailBox: undefined,
   taxPoint: undefined,
-  imageUrl: undefined,
+  imageUrl: '',
   channelName: undefined,
   channelId: undefined,
   channelType: 1,
@@ -260,7 +260,6 @@ export default {
         bank: [{ required: false, message: '请输入开户行', trigger: 'blur' }],
         bankAccount: [{ required: false, message: '请输入银行账号', trigger: 'blur' }],
         bankName: [{ required: false, message: '请输入开户名', trigger: 'blur' }],
-        imageUrl: [{ required: true }],
         subjectId: [{ required: true, message: '请选择主体名称', trigger: 'blur' }],
         channelSubject: [{ required: true, message: '请选择渠道主体', trigger: 'blur' }]
       },
@@ -287,6 +286,9 @@ export default {
       this.dialogStatus = true
       if (data) {
         this.form = Object.assign({}, data)
+        if (!this.form.imageUrl) {
+          this.form.imageUrl = ''
+        }
       }
     },
     close() {
@@ -339,10 +341,6 @@ export default {
       })
     },
     validate() {
-      if (!this.form.imageUrl) {
-        this.$message.warning('请上传营业执照')
-        return
-      }
       return true
     },
     reset() {

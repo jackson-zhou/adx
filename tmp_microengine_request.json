@@ -1,0 +1,92 @@
+{
+  "request": {
+    "id": "req-20251113-002",
+    "imp": [
+      {
+        "id": "imp-1",
+        "type": 4,
+        "tagid": 1001,
+        "banner": {
+          "w": 1280,
+          "h": 720,
+          "mimes": ["image/jpg", "image/png"]
+        },
+        "bidfloor": 1200,
+        "rofit": 0,
+        "dplink": 1
+      }
+    ],
+    "device": {
+      "ua": "Mozilla/5.0 (Linux; Android 13; M2007J3SC Build/TKQ1.220829.002; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/117.0.0.0 Mobile Safari/537.36",
+      "ip": "123.125.114.144",
+      "devicetype": 1,
+      "make": "Xiaomi",
+      "model": "M2007J3SC",
+      "os": "ANDROID",
+      "osv": "13",
+      "h": 2400,
+      "w": 1080,
+      "ppi": 420,
+      "dip": 3.5,
+      "carrier": 46000,
+      "connectiontype": 2,
+      "did": "864690030000123",
+      "oaid": "A8539E8467BF4C1E9CFFD23383D1208C",
+      "mac": "00:11:22:33:44:55",
+      "macmd5": "001122334455",
+      "orientation": 1,
+      "language": "zh-CN",
+      "country": "CN",
+      "time_zone": "28800",
+      "appstore_ver": "9.2.3",
+      "hmscore": "6.11.0.1",
+      "geo": {
+        "lat": 31.2304,
+        "lon": 121.4737,
+        "city": "上海"
+      }
+    },
+    "app": {
+      "id": "com.test.demo",
+      "name": "测试应用",
+      "bundle": "com.test.demo",
+      "ver": "1.0.0"
+    },
+    "user": {
+      "id": "user-123",
+      "gender": "M",
+      "keywords": "游戏,社交"
+    },
+    "test": 1,
+    "nocheck": 0,
+    "at": 2,
+    "flagLog": true,
+    "dividedinto": false,
+    "fixedPrice": false,
+    "reqStartTime": 0
+  },
+  "slot": {
+    "dspSlotId": 1,
+    "dspSettlementType": 2,
+    "dspSlotTypeId": 4,
+    "dspId": 2000,
+    "dspName": "MicroEngine",
+    "dspSlotCode": "ME_INF_Android_001",
+    "dspSlotExt": "{\"token\":\"...\",\"placementId\":\"1001\"}",
+    "routeAddressList": [],
+    "routeAddress": "",
+    "ekey": "",
+    "priceMacro": "",
+    "slotId": 9188203,
+    "channelId": 1016,
+    "channelName": "测试渠道",
+    "appName": "测试应用",
+    "appBundle": "com.test.demo",
+    "appVer": "1.0.0",
+    "appType": 1,
+    "bidUrl": "https://api.microengine.cn/rtb/bid",
+    "qps": 2000,
+    "dspBidFloor": 1000,
+    "isEvenly": false
+  }
+}

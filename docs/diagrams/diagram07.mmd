@@ -1,0 +1,7 @@
+flowchart TD
+  Metrics[监控指标\n扣量率/利润率/异常率] --> Threshold{是否超阈值?}
+  Threshold -->|是| Alert[触发告警\n钉钉 邮件]
+  Threshold -->|否| Dashboard[仪表盘展示]
+  Alert --> SOP[运维 SOP\n排查→回滚]
+  Dashboard --> Review[日报/周报复盘]
+  SOP --> Review

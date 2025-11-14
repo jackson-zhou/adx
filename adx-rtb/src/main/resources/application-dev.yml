@@ -39,6 +39,14 @@ domain:
     material:
       url: "http://49.233.28.182:8082/rd/mat/"
 
+# Tracking proxy configuration
+adx:
+  tracking-proxy:
+    base-url: "http://adx.ycfog.com:8082/trk/proxy"
+    secret: "UHJveHlTZWNyZXRLZXkwMQ=="
+    ttl-seconds: 7200
+    fallback-url: "http://adx.ycfog.com:8082/trk/error"
+
 # ip 文件存放位置
 ip:
   file:
@@ -50,7 +58,7 @@ bid:
   user:
     count: 3
   executor:
-    timeout: 450
+    timeout: 2500
   buried:
     timeout: 270
   ovStore:

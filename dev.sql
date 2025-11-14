@@ -10993,6 +10993,7 @@ CREATE TABLE `web_sys_user_role`  (
 -- Records of web_sys_user_role
 -- ----------------------------
 INSERT INTO `web_sys_user_role` VALUES (1, 1);
+INSERT INTO `web_sys_user_role` VALUES (2, 2);
 
 -- ----------------------------
 -- Table structure for web_taobao_callback
@@ -11068,6 +11069,7 @@ CREATE TABLE `web_user_account`  (
 -- Records of web_user_account
 -- ----------------------------
 INSERT INTO `web_user_account` VALUES (1, 'shidai', '超级管理员', '$2a$10$yuXckYtGBJl3v7QL9pWfWej2JOOLWlvjaRA.5pRgMpXGgKcrW7Lsu', 0, '', 0, '2021-08-24 19:13:37', '2024-07-29 14:12:50');
+INSERT INTO `web_user_account` VALUES (2, 'channel_demo', '渠道演示账号', '$2a$10$yuXckYtGBJl3v7QL9pWfWej2JOOLWlvjaRA.5pRgMpXGgKcrW7Lsu', 1, 'channel_demo@example.com', 0, '2024-11-14 00:00:00', '2024-11-14 00:00:00');
 
 -- ----------------------------
 -- Table structure for web_user_channel
@@ -11101,6 +11103,7 @@ CREATE TABLE `web_user_channel`  (
 -- ----------------------------
 -- Records of web_user_channel
 -- ----------------------------
+INSERT INTO `web_user_channel` (`channel_id`, `account_id`, `channel_name`, `ekey`, `account_nature`, `company_name`, `contact_name`, `contact_phone`, `channel_type`, `image_url`, `tax_point`, `on_the_order`, `bank_name`, `bank`, `bank_account`, `subject_id`, `channel_subject`, `uri`, `macro_params`) VALUES (1000, 2, '默认渠道', 'D27861AF0C1B4E569780123456789ABC', 1, '默认渠道有限公司', '张三', '13800000000', 3, '', '0', 1, '默认渠道有限公司', '中国银行深圳科技支行', '6222020200000000000', NULL, NULL, 'default-channel', '');
 
 -- ----------------------------
 -- Table structure for web_user_dsp

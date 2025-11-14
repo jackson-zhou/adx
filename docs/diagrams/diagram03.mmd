@@ -1,0 +1,21 @@
+graph TD
+  subgraph Ingestion[接入层]
+    AdReq[广告请求\nADX -> DSP]
+    ImpLog[曝光日志\n媒体 -> ADX]
+  end
+  subgraph Processing[处理层]
+    ETL[明细入库\n拆分/校验]
+    DeductSvc[扣量服务\n批量/单条]
+    LedgerCalc[汇总任务\n日/月]
+  end
+  subgraph Presentation[展示层]
+    AdminUI[运营后台\n图表/导出]
+    Monitoring[监控预警\n仪表盘/告警]
+  end
+  AdReq --> ETL
+  ImpLog --> ETL
+  ETL --> DeductSvc
+  DeductSvc --> LedgerCalc
+  LedgerCalc --> AdminUI
+  AdminUI --> Monitoring
+  DeductSvc --> Monitoring

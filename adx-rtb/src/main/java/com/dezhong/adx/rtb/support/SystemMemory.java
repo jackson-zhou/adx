@@ -14,15 +14,18 @@ import com.xxl.job.core.context.XxlJobHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.cglib.beans.BeanCopier;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.core.io.DefaultResourceLoader;
+import org.springframework.core.io.Resource;
 import org.springframework.util.CollectionUtils;
-import org.springframework.util.ResourceUtils;
 
-import java.io.File;
+import java.io.InputStream;
 import java.time.format.DateTimeFormatter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
@@ -41,8 +44,6 @@ public class SystemMemory implements CommandLineRunner {
     private static final Logger logger = LoggerFactory.getLogger(SystemMemory.class);
     private static StringRedisTemplate redis;
     private static IndexDataLoader indexDataLoader;
-    private final static BeanCopier USERINFO_COPIER = BeanCopier.create(CounterUserInfo.class, CounterUserInfo.class, false);
-
     final static transient ReentrantLock USER_INFO_LOCK = new ReentrantLock();
     // 用户请求日志记录开关，val = slotId_dspSlotId
     public volatile static Set<String> USER_LOG_SWITCH = new HashSet<>();
@@ -118,8 +119,19 @@ public class SystemMemory implements CommandLineRunner {
     public static void init() {
         logger.info("SystemMemory load ......");
         try {
-            File ipFile = ResourceUtils.getFile(Objects.requireNonNull(ApplicationUtil.getPropertie("ip.file.path", String.class)));
-            IpAnalyseUtil.load(ipFile.toPath());
+            String ipFilePath = Objects.requireNonNull(ApplicationUtil.getPropertie("ip.file.path", String.class));
+            Resource resource = new DefaultResourceLoader().getResource(ipFilePath);
+            Path ipPath;
+            if (resource.isFile()) {
+                ipPath = resource.getFile().toPath();
+            } else {
+                Path temp = Files.createTempFile("qqwry_", ".dat");
+                try (InputStream inputStream = resource.getInputStream()) {
+                    Files.copy(inputStream, temp, StandardCopyOption.REPLACE_EXISTING);
+                }
+                ipPath = temp;
+            }
+            IpAnalyseUtil.load(ipPath);
         } catch (Exception e) {
             logger.error("init error:{}", e.getMessage(), e);
         }

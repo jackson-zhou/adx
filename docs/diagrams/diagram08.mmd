@@ -1,0 +1,10 @@
+flowchart LR
+  LB[负载均衡] --> RTB1[adx-rtb #1]
+  LB --> RTB2[adx-rtb #2]
+  RTB1 --> MQ[(可选 MQ/Flink)]
+  RTB2 --> MQ
+  MQ --> AdminSrv[adx-admin]
+  AdminSrv --> DB[(MySQL 主库)]
+  AdminSrv --> Cache[(Redis 可选)]
+  DB --> Replica[(MySQL 只读副本)]
+  AdminSrv --> Monitor[Prometheus/Grafana]

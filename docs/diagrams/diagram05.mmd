@@ -1,0 +1,8 @@
+flowchart LR
+  Quality[质量评分] --> Weight[权重矩阵\n广告主媒体时段]
+  Budget[预算进度/利润目标] --> Weight
+  Risk[风控标签] --> Weight
+  Weight --> Output[输出扣量/分成系数]
+  Output --> Ledger
+  Output --> Detail
+  Output --> Warning[预警与提醒]

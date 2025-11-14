@@ -1,0 +1,17 @@
+sequenceDiagram
+  participant DSP as 预算
+  participant RTB as adx-rtb
+  participant Engine as 策略引擎
+  participant DB as 数据库
+  participant Admin as adx-admin
+  participant Ops as 运营/财务
+
+  DSP->>RTB: 投放请求
+  Media->>RTB: 曝光请求
+  RTB->>DB: 写入原始明细(展示/点击/收入/支出)
+  RTB->>Engine: 推送可扣量的数据包
+  Engine->>DB: 回写预期值(扣量/分成)
+  Admin->>DB: 查询报表
+  Ops->>Admin: 手动调整/备注/对账
+  Admin->>Engine: 更新策略参数
+  Admin-->>Ops: 导出报表与提醒

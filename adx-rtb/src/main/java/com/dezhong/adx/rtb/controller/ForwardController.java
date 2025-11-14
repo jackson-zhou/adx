@@ -25,6 +25,10 @@ public class ForwardController {
     @PostMapping("bidding")
     public List<BidResponse> handleBidRequest(@RequestBody ForwardBiddingReq req) {
         Map<String, String> context = MDC.getCopyOfContextMap();
-        return RequestServiceManager.normalBidding(context, req.getRequest(), req.getSlot());
+        List<BidResponse> responses = RequestServiceManager.normalBidding(context, req.getRequest(), req.getSlot());
+        log.info("forward bidding slotId:{}, dspId:{}, result size:{}, content:{}", req.getSlot() != null ? req.getSlot().getSlotId() : null,
+                req.getSlot() != null ? req.getSlot().getDspId() : null,
+                responses == null ? null : responses.size(), responses);
+        return responses;
     }
 }

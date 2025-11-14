@@ -31,6 +31,10 @@ import com.dezhong.adx.rtb.manager.microengine.req.MicroEngineImp;
 import com.dezhong.adx.rtb.manager.microengine.req.MicroEnginePmp;
 import com.dezhong.adx.rtb.manager.microengine.req.MicroEngineUser;
 import com.dezhong.adx.rtb.manager.microengine.res.MicroEngineBidResponse;
+import com.dezhong.adx.rtb.service.TrackingTokenService;
+import com.dezhong.adx.rtb.service.TrackingTokenService.TrackingTokenContext;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -45,14 +49,18 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * MicroEngine ParamAdapter
+ * Adapter responsible for translating between internal ADX request/response and MicroEngine protocol.
  *
  * @author jackson
  */
 @Component
-public class MicroEngineParamAdapter extends BasicParamAdapter<MicroEngineBidRequest, MicroEngineBidResponse> {
+@RequiredArgsConstructor
+@Slf4j
+public class MicroEngineAdapter extends BasicParamAdapter<MicroEngineBidRequest, MicroEngineBidResponse> {
 
-    public MicroEngineParamAdapter() {
+    private final TrackingTokenService trackingTokenService;
+
+    {
         this.mappingResult = MicroEngineMacroTypeEnum.mappingResult();
     }
 
@@ -78,12 +86,16 @@ public class MicroEngineParamAdapter extends BasicParamAdapter<MicroEngineBidReq
 
         MicroEngineBidRequest request = builder.build();
         request.setImpid(imp.getId());
-        request.setTagid(imp.getTagid());
+        request.setTagid(resolveMicroSlotTagId(slot, config, imp));
         int rofit = Optional.ofNullable(imp.getRofit()).orElse(0);
         request.setRofit(rofit);
         int bidfloor = Optional.ofNullable(imp.getBidfloor()).orElse(Optional.ofNullable(slot.getDspBidFloor()).orElse(0));
         request.setBidfloor(bidfloor + rofit);
         request.setUrl(slot.getBidUrl());
+        if (log.isInfoEnabled()) {
+            log.info("MicroEngineAdapter build request -> requestId:{}, impId:{}, slotId:{}, dspSlotCode:{}, payload:{}",
+                    request.getId(), request.getImpid(), slot.getSlotId(), slot.getDspSlotCode(), JSON.toJSONString(request));
+        }
         return request;
     }
 
@@ -97,14 +109,18 @@ public class MicroEngineParamAdapter extends BasicParamAdapter<MicroEngineBidReq
             return null;
         }
         MicroEngineBidResponse.Bid bid = seatBid.getBid().get(0);
+        int reqBidfloor = Optional.ofNullable(req.getBidfloor()).orElse(0);
+        int reqRofit = Optional.ofNullable(req.getRofit()).orElse(0);
+        int channelBidPrice = Math.max(reqBidfloor - reqRofit, 0);
+        int adjustedRofit = reqRofit;
         BidResponse.BidResponseBuilder builder = BidResponse.builder()
                 .id(res.getId())
                 .bidid(res.getBidid())
                 .impid(bid.getImpid())
                 .tagid(req.getTagid())
                 .slot(slot)
-                .rofit(req.getRofit())
-                .bidPrice(req.getBidfloor())
+                .rofit(adjustedRofit)
+                .bidPrice(channelBidPrice)
                 .basePrice(convertPriceToFen(bid.getPrice()))
                 .nurl(bid.getNurl())
                 .lurl(CollectionUtil.isNotEmpty(bid.getLurls()) ? bid.getLurls().get(0) : null);
@@ -114,15 +130,28 @@ public class MicroEngineParamAdapter extends BasicParamAdapter<MicroEngineBidReq
             bidResponse.setNurls(Collections.singletonList(bid.getNurl()));
         }
         int basePrice = bidResponse.getBasePrice() != null ? bidResponse.getBasePrice() : 0;
-        if (basePrice > 0 && bidResponse.getBidPrice() > 0 && basePrice <= bidResponse.getBidPrice()) {
-            bidResponse.setRofit(Math.max(basePrice - bidResponse.getBidPrice(), 0));
+        if (basePrice > 0 && bidResponse.getBidPrice() > 0) {
+            int maxRofit = Math.max(basePrice - bidResponse.getBidPrice() - 1, 0);
+            if (bidResponse.getRofit() > maxRofit) {
+                bidResponse.setRofit(maxRofit);
+            }
         }
         if (basePrice > 0) {
             bidResponse.setWinPrice(basePrice);
             bidResponse.setRealBidPrice(Math.max(basePrice - bidResponse.getRofit(), 0));
         }
-        bidResponse.setTracking(buildTracking(bid, bidRequest));
+        bidResponse.setTracking(buildTracking(bid, bidRequest, res));
         bidResponse.setCreative(buildCreative(bid));
+        if (log.isInfoEnabled()) {
+            log.info("MicroEngineAdapter parse response -> requestId:{}, bidId:{}, impId:{}, price:{}, bidPrice:{}, rofit:{}, creative:{}",
+                    req != null ? req.getId() : null,
+                    bid != null ? bid.getId() : null,
+                    bid != null ? bid.getImpid() : null,
+                    bid != null ? bid.getPrice() : null,
+                    bidResponse.getBidPrice(),
+                    bidResponse.getRofit(),
+                    JSON.toJSONString(bidResponse.getCreative()));
+        }
         return bidResponse;
     }
 
@@ -257,33 +286,27 @@ public class MicroEngineParamAdapter extends BasicParamAdapter<MicroEngineBidReq
         return microEngineUser;
     }
 
-    private MicroEnginePmp buildPmp(Pmp pmp) {
-        return MicroEnginePmp.builder()
-                .deal(pmp.getDeals().stream()
-                        .map(deal -> MicroEngineDeal.builder()
-                                .deal(deal.getId())
-                                .price(deal.getBidfloor())
-                                .build())
-                        .collect(Collectors.toList()))
-                .build();
-    }
-
-    private List<Track> buildTracking(MicroEngineBidResponse.Bid bid, BidRequest bidRequest) {
+    private List<Track> buildTracking(MicroEngineBidResponse.Bid bid,
+                                      BidRequest bidRequest,
+                                      MicroEngineBidResponse res) {
         List<Track> tracks = new ArrayList<>();
-        tracks.add(macroSubstitution(EventTypeEnum.IMP, bid.getImp_trackers(), mappingResult));
-        tracks.add(macroSubstitution(EventTypeEnum.CLICK, bid.getClick_trackers(), mappingResult));
-        tracks.add(macroSubstitution(EventTypeEnum.DOWN_START, bid.getDown_start_trackers(), mappingResult));
-        tracks.add(macroSubstitution(EventTypeEnum.DOWN_END, bid.getDown_comp_trackers(), mappingResult));
-        tracks.add(macroSubstitution(EventTypeEnum.INSTALL_START, bid.getInstall_start_trackers(), mappingResult));
-        tracks.add(macroSubstitution(EventTypeEnum.INSTALL_END, bid.getInstall_comp_trackers(), mappingResult));
-        tracks.add(macroSubstitution(EventTypeEnum.DP_SUCC, bid.getDp_trackers(), mappingResult));
-        tracks.add(macroSubstitution(EventTypeEnum.VIDEO_CLOSE, bid.getVideo_close_trackers(), mappingResult));
-        tracks.addAll(buildVideoTrackers(bid.getVideo_trackers()));
+        tracks.add(wrapTrackToken(EventTypeEnum.IMP, bid.getImp_trackers(), bidRequest, bid, res));
+        tracks.add(wrapTrackToken(EventTypeEnum.CLICK, bid.getClick_trackers(), bidRequest, bid, res));
+        tracks.add(wrapTrackToken(EventTypeEnum.DOWN_START, bid.getDown_start_trackers(), bidRequest, bid, res));
+        tracks.add(wrapTrackToken(EventTypeEnum.DOWN_END, bid.getDown_comp_trackers(), bidRequest, bid, res));
+        tracks.add(wrapTrackToken(EventTypeEnum.INSTALL_START, bid.getInstall_start_trackers(), bidRequest, bid, res));
+        tracks.add(wrapTrackToken(EventTypeEnum.INSTALL_END, bid.getInstall_comp_trackers(), bidRequest, bid, res));
+        tracks.add(wrapTrackToken(EventTypeEnum.DP_SUCC, bid.getDp_trackers(), bidRequest, bid, res));
+        tracks.add(wrapTrackToken(EventTypeEnum.VIDEO_CLOSE, bid.getVideo_close_trackers(), bidRequest, bid, res));
+        tracks.addAll(buildVideoTrackers(bid.getVideo_trackers(), bidRequest, bid, res));
         tracks.removeIf(track -> track == null || CollectionUtil.isEmpty(track.getUrls()));
         return tracks;
     }
 
-    private List<Track> buildVideoTrackers(List<MicroEngineBidResponse.VideoTracker> trackers) {
+    private List<Track> buildVideoTrackers(List<MicroEngineBidResponse.VideoTracker> trackers,
+                                           BidRequest bidRequest,
+                                           MicroEngineBidResponse.Bid bid,
+                                           MicroEngineBidResponse res) {
         if (CollectionUtil.isEmpty(trackers)) {
             return Collections.emptyList();
         }
@@ -295,13 +318,54 @@ public class MicroEngineParamAdapter extends BasicParamAdapter<MicroEngineBidReq
             map.computeIfAbsent(tracker.getEvent(), k -> new ArrayList<>()).add(tracker.getUrl());
         }
         List<Track> tracks = new ArrayList<>();
-        tracks.add(macroSubstitution(EventTypeEnum.VIDEO_START, map.get(0), mappingResult));
-        tracks.add(macroSubstitution(EventTypeEnum.VIDEO_ONE_QUARTER, map.get(25), mappingResult));
-        tracks.add(macroSubstitution(EventTypeEnum.VIDEO_HALF, map.get(50), mappingResult));
-        tracks.add(macroSubstitution(EventTypeEnum.VIDEO_THREE_QUARTER, map.get(75), mappingResult));
-        tracks.add(macroSubstitution(EventTypeEnum.VIDEO_END, map.get(100), mappingResult));
+        tracks.add(wrapTrackToken(EventTypeEnum.VIDEO_START, map.get(0), bidRequest, bid, res));
+        tracks.add(wrapTrackToken(EventTypeEnum.VIDEO_ONE_QUARTER, map.get(25), bidRequest, bid, res));
+        tracks.add(wrapTrackToken(EventTypeEnum.VIDEO_HALF, map.get(50), bidRequest, bid, res));
+        tracks.add(wrapTrackToken(EventTypeEnum.VIDEO_THREE_QUARTER, map.get(75), bidRequest, bid, res));
+        tracks.add(wrapTrackToken(EventTypeEnum.VIDEO_END, map.get(100), bidRequest, bid, res));
         tracks.removeIf(track -> track == null || CollectionUtil.isEmpty(track.getUrls()));
         return tracks;
+    }
+
+    private Track wrapTrackToken(EventTypeEnum eventType, List<String> originalUrls,
+                                 BidRequest bidRequest,
+                                 MicroEngineBidResponse.Bid bid,
+                                 MicroEngineBidResponse res) {
+        Track track = macroSubstitution(eventType, originalUrls, mappingResult);
+        if (track == null || CollectionUtil.isEmpty(track.getUrls())) {
+            return null;
+        }
+        List<String> proxyUrls = trackingTokenService.buildProxyUrls(
+                TrackingTokenContext.builder()
+                        .event(eventType)
+                        .urls(track.getUrls())
+                        .requestId(bidRequest.getId())
+                        .impId(bid.getImpid())
+                        .bidId(res != null ? res.getBidid() : bid.getId())
+                        .build());
+        if (CollectionUtil.isEmpty(proxyUrls)) {
+            return null;
+        }
+        track.setUrls(proxyUrls);
+        return track;
+    }
+
+    private Integer resolveMicroSlotTagId(Slot slot, MicroEngineConfig config, Imp imp) {
+        String slotCode = null;
+        if (config != null && StringUtils.hasText(config.getSlotid())) {
+            slotCode = config.getSlotid();
+        } else if (StringUtils.hasText(slot.getDspSlotCode())) {
+            slotCode = slot.getDspSlotCode();
+        }
+        if (!StringUtils.hasText(slotCode)) {
+            return imp.getTagid();
+        }
+        try {
+            return Integer.valueOf(slotCode);
+        } catch (NumberFormatException e) {
+            log.warn("microengine mapping slotId parse error, slotId:{}, fallback to request tagid:{}", slotCode, imp.getTagid());
+            return imp.getTagid();
+        }
     }
 
     private Creative buildCreative(MicroEngineBidResponse.Bid bid) {
@@ -352,18 +416,41 @@ public class MicroEngineParamAdapter extends BasicParamAdapter<MicroEngineBidReq
         return builder.build();
     }
 
-    private Float convertBidfloor(Imp imp, Slot slot) {
-        int bidfloor = Optional.ofNullable(imp.getBidfloor()).orElse(Optional.ofNullable(slot.getDspBidFloor()).orElse(0));
-        int rofit = Optional.ofNullable(imp.getRofit()).orElse(0);
-        BigDecimal value = BigDecimal.valueOf(bidfloor + rofit).divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
-        return value.floatValue();
+    private MicroEnginePmp buildPmp(Pmp pmp) {
+        return MicroEnginePmp.builder()
+                .deal(pmp.getDeals().stream()
+                        .map(deal -> MicroEngineDeal.builder()
+                                .deal(deal.getId())
+                                .price(deal.getBidfloor())
+                                .build())
+                        .collect(Collectors.toList()))
+                .build();
     }
 
-    private int convertPriceToFen(Float price) {
-        if (price == null) {
-            return 0;
+    private List<Integer> resolveFormIds(Imp imp, Slot slot, MicroEngineConfig config) {
+        if (config != null && CollectionUtil.isNotEmpty(config.getFormids())) {
+            return config.getFormids();
         }
-        return BigDecimal.valueOf(price).setScale(0, RoundingMode.HALF_UP).intValue();
+        Integer type = slot.getDspSlotTypeId();
+        if (type == null) {
+            type = imp.getType();
+        }
+        if (type == null) {
+            return Collections.singletonList(1);
+        }
+        switch (type) {
+            case 1:
+                return Collections.singletonList(3);
+            case 2:
+            case 3:
+                return Collections.singletonList(6);
+            case 4:
+                return Collections.singletonList(1);
+            case 5:
+                return Collections.singletonList(4);
+            default:
+                return Collections.singletonList(1);
+        }
     }
 
     private Integer resolveAdType(Imp imp, Slot slot, MicroEngineConfig config) {
@@ -390,32 +477,6 @@ public class MicroEngineParamAdapter extends BasicParamAdapter<MicroEngineBidReq
                 return 10;
             default:
                 return null;
-        }
-    }
-
-    private List<Integer> resolveFormIds(Imp imp, Slot slot, MicroEngineConfig config) {
-        if (config != null && CollectionUtil.isNotEmpty(config.getFormids())) {
-            return config.getFormids();
-        }
-        Integer type = slot.getDspSlotTypeId();
-        if (type == null) {
-            type = imp.getType();
-        }
-        if (type == null) {
-            return Collections.singletonList(1);
-        }
-        switch (type) {
-            case 1:
-                return Collections.singletonList(3);
-            case 2:
-            case 3:
-                return Collections.singletonList(6);
-            case 4:
-                return Collections.singletonList(1);
-            case 5:
-                return Collections.singletonList(4);
-            default:
-                return Collections.singletonList(1);
         }
     }
 
@@ -454,6 +515,20 @@ public class MicroEngineParamAdapter extends BasicParamAdapter<MicroEngineBidReq
             return config.getSecure();
         }
         return StringUtils.startsWithIgnoreCase(slot.getBidUrl(), "https") ? 1 : 0;
+    }
+
+    private Float convertBidfloor(Imp imp, Slot slot) {
+        int bidfloor = Optional.ofNullable(imp.getBidfloor()).orElse(Optional.ofNullable(slot.getDspBidFloor()).orElse(0));
+        int rofit = Optional.ofNullable(imp.getRofit()).orElse(0);
+        BigDecimal value = BigDecimal.valueOf(bidfloor + rofit).divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+        return value.floatValue();
+    }
+
+    private int convertPriceToFen(Float price) {
+        if (price == null) {
+            return 0;
+        }
+        return BigDecimal.valueOf(price).setScale(0, RoundingMode.HALF_UP).intValue();
     }
 
     private List<String> split(String keywords) {
@@ -548,4 +623,5 @@ public class MicroEngineParamAdapter extends BasicParamAdapter<MicroEngineBidReq
         return 0;
     }
 }
+
 

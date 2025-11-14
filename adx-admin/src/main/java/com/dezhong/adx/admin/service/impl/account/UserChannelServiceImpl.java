@@ -86,6 +86,9 @@ public class UserChannelServiceImpl extends ServiceImpl<UserChannelMapper, UserC
         UserChannel channel = BeanUtil.copyProperties(req, UserChannel.class);
         UserAccount userAccount = BeanUtil.copyProperties(req, UserAccount.class);
         userAccountMapper.updateById(userAccount);
+        if (!StringUtils.hasText(channel.getImageUrl())) {
+            channel.setImageUrl("");
+        }
         mapper.updateById(channel);
     }
 
@@ -121,6 +124,9 @@ public class UserChannelServiceImpl extends ServiceImpl<UserChannelMapper, UserC
                     channel.setAccountId(userAccount.getAccountId());
                     channel.setChannelName(req.getChannelName());
                     channel.setEkey(req.getEKey());
+                    if (!StringUtils.hasText(channel.getImageUrl())) {
+                        channel.setImageUrl("");
+                    }
                     mapper.insert(channel);
 
                     //添加完账号，给账号添加权限。默认普通账号 为2

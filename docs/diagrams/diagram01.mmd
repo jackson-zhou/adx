@@ -1,0 +1,25 @@
+flowchart LR
+  subgraph Budget[预算侧]
+    DSP[广告主 / DSP]
+  end
+  subgraph AdXCore[AdX 核心]
+    RTB[adx-rtb\n实时处理]
+    Engine[策略引擎\n扣量与分层]
+    Storage[(数据存储\nMySQL / 日志仓)]
+  end
+  subgraph Traffic[流量侧]
+    Media[媒体 / SSP]
+  end
+  subgraph Ops[运营侧]
+    AdminSrv[adx-admin\n服务]
+    FrontUI[adx-frontend\n运营后台]
+    OpsTools[对账工具\n导出/提醒]
+  end
+  DSP -- 请求/回执 --> RTB
+  Media -- 曝光/回传 --> RTB
+  RTB --> Storage
+  RTB --> Engine
+  Engine --> Storage
+  AdminSrv --> Engine
+  FrontUI --> AdminSrv
+  OpsTools <-- 数据 --> AdminSrv

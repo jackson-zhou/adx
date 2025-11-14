@@ -1,0 +1,62 @@
+{
+  "id": "req-20251114-0001",
+  "version": "1.0.0",
+  "test": 0,
+  "tmax": 300,
+  "imp": [
+    {
+      "id": "imp-20261112-1",
+      "type": 2,
+      "tagid": 20261112,
+      "bidfloor": 3900,
+      "dplink": 1,
+      "banner": {
+        "w": 414,
+        "h": 896
+      }
+    }
+  ],
+  "app": {
+    "id": "13304029",
+    "name": "TestGame",
+    "bundle": "com.test.demo",
+    "ver": "1.0.1",
+    "storeurl": "https://apps.apple.com/app/id13304029",
+    "paid": 0,
+    "keywords": "game,test"
+  },
+  "device": {
+    "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 14_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+    "ip": "223.72.87.18",
+    "devicetype": 1,
+    "make": "Apple",
+    "model": "iPhone12,1",
+    "os": "IOS",
+    "osv": "14.6",
+    "h": 896,
+    "w": 414,
+    "ppi": 326,
+    "dip": 3.0,
+    "carrier": 46000,
+    "connectiontype": 2,
+    "idfa": "4356CF32-DDA4-483E-8F9C-5970F6946C5E",
+    "idfamd5": "848db21db0b5a60833632670906e219c",
+    "mac": "2cfdabd034a9",
+    "macmd5": "",
+    "did": "869952030827861",
+    "didmd5": "",
+    "oaid": "",
+    "oaidmd5": "",
+    "dpid": "",
+    "dpidmd5": "",
+    "orientation": 1,
+    "language": "zh-CN",
+    "country": "CN",
+    "bootmark": "1714256771.567281"
+  },
+  "user": {
+    "id": "user-0001",
+    "gender": 0,
+    "keywords": "sports,news"
+  }
+}

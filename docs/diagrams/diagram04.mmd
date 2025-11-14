@@ -1,0 +1,9 @@
+flowchart TD
+  Start[运营提交扣量] --> Mode{扣量方式?}
+  Mode -->|比例扣量| Batch[批量计算预期值]
+  Mode -->|手工改数| Manual[单条调整预期值]
+  Batch --> Ledger[(web_report_ledger)]
+  Manual --> Detail[(web_report_detail)]
+  Ledger --> Export[报表导出]
+  Detail --> Export
+  Export --> Audit[审计留痕/对账]

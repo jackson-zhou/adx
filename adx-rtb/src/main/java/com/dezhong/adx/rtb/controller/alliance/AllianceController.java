@@ -42,7 +42,7 @@ public class AllianceController extends BaseBidController {
     @PostMapping(value = {"bid"})
     public AllianceBidRes handleBidRequest(@RequestBody AllianceBidReq req, HttpServletResponse response) {
         long startTime = System.currentTimeMillis();
-        boolean flagLog = ThreadLocalRandom.current().nextInt(10) == 1;
+        boolean flagLog = true;
         if (flagLog) {
             log.info("alliance req:{}", JSON.toJSONString(req));
         }
@@ -53,10 +53,17 @@ public class AllianceController extends BaseBidController {
             bidRequest.setFlagLog(flagLog);
 
             BidResponse bidResponse = biddingService.bidding(bidRequest);
+            if (flagLog) {
+                log.info("alliance bidding result -> hasBid:{}", bidResponse != null);
+            }
             List<AllianceBidResBean> bidResBeans = new ArrayList<>();
             if (bidResponse != null) {
                 String bidId = bidResponse.getBidid();
                 String impId = bidResponse.getImpid();
+                if (flagLog) {
+                    log.info("alliance parsed bidResponse -> slotId:{}, bidId:{}, impId:{}, creative:{}",
+                            bidRequest.getImp().get(0).getTagid(), bidId, impId, JSON.toJSONString(bidResponse.getCreative()));
+                }
                 AllianceBidResBean allianceBidResBean = AllianceBidResBean.builder().id(bidId).impid(impId).build();
                 AllianceBidAdapter.getCreative(allianceBidResBean, req, bidRequest, bidResponse);
                 bidResBeans.add(allianceBidResBean);
@@ -74,6 +81,9 @@ public class AllianceController extends BaseBidController {
                 log.info("alliance slot:{},res:{}", bidRequest.getImp().get(0).getTagid(), JSON.toJSONString(res));
             }
             if (CollectionUtil.isEmpty(bidResBeans)) {
+                if (flagLog) {
+                    log.info("alliance slotId:{} no fill after bidding", bidRequest.getImp().get(0).getTagid());
+                }
                 response.setStatus(204);
                 return null;
             }

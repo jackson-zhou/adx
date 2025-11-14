@@ -95,12 +95,12 @@ public class GlobalMatch {
                 return true;
             }
 
-            if (idcMatching(request)) {
-                if (request.isFlagLog()) {
-                    log.info("ip black:{}", request.getDevice().getIp());
-                }
-                return true;
-            }
+//            if (idcMatching(request)) {
+//                if (request.isFlagLog()) {
+//                    log.info("ip black:{}", request.getDevice().getIp());
+//                }
+//                return true;
+//            }
         }
 
         return checkUaOsv(request);

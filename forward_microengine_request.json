@@ -1,0 +1,65 @@
+{
+  "request": {
+    "id": "req-20251114-001",
+    "at": 2,
+    "isDividedinto": false,
+    "isFixedPrice": false,
+    "imp": [
+      {
+        "id": "imp-001",
+        "type": 2,
+        "tagid": 20261112,
+        "bidfloor": 3900,
+        "banner": {
+          "w": 414,
+          "h": 896
+        }
+      }
+    ],
+    "device": {
+      "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 14_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+      "ip": "223.72.87.18",
+      "devicetype": 1,
+      "make": "Apple",
+      "model": "iPhone12,1",
+      "os": "IOS",
+      "osv": "14.6",
+      "h": 896,
+      "w": 414,
+      "ppi": 326,
+      "carrier": 46000,
+      "connectiontype": 2,
+      "idfa": "4356CF32-DDA4-483E-8F9C-5970F6946C5E",
+      "idfamd5": "848db21db0b5a60833632670906e219c",
+      "mac": "2cfdabd034a9",
+      "did": "869952030827861",
+      "orientation": 1,
+      "bootmark": "1714256771.567281"
+    },
+    "app": {
+      "id": "13304029",
+      "name": "TestGame",
+      "bundle": "com.test.demo",
+      "ver": "1.0.1"
+    },
+    "user": {
+      "id": "user-0001"
+    },
+    "test": 0,
+    "nocheck": 0,
+    "flagLog": true
+  },
+  "slot": {
+    "dspSlotId": 1,
+    "dspId": 2000,
+    "dspName": "MicroEngine",
+    "dspSlotCode": "40002",
+    "dspSlotExt": "{\"slotid\":\"40002\",\"mid\":\"2002\",\"formids\":[1,2,3,4],\"ctype\":[1,2,3,6,9],\"adtype\":7}",
+    "bidUrl": "http://prebid.microengine.cn/bid?mid=2002&debug=1",
+    "slotId": 20261112,
+    "appName": "TestGame",
+    "appBundle": "com.test.demo",
+    "appVer": "1.0.1",
+    "dspBidFloor": 3900
+  }
+}
