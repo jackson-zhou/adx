@@ -1,0 +1,53 @@
+version: "3.9"
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: adx-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-adx}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  redis:
+    image: redis:7.4
+    container_name: adx-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  adx-rtb:
+    build:
+      context: ../adx-rtb
+      dockerfile: Dockerfile
+    image: adx-rtb:latest
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-adx}?serverTimezone=UTC&useUnicode=true
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      REDIS_HOST: redis
+    ports:
+      - "18080:18080"
+    depends_on:
+      - mysql
+      - redis
+
+  adx-frontend:
+    build:
+      context: ../adx-frontend
+      dockerfile: Dockerfile
+    image: adx-frontend:latest
+    environment:
+      VITE_API_BASE_URL: http://localhost:18080
+    ports:
+      - "5173:80"
+    depends_on:
+      - adx-rtb
+
+volumes:
+  mysql-data:
+

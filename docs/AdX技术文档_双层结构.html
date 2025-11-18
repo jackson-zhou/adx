@@ -188,12 +188,42 @@
 <p>小结：现在就能投、能看账、能扣量赚钱；后续还能更聪明地“该扣就扣、该扶就扶”。</p>
 </blockquote>
 <hr />
-<h2 id="架构概览示意图-说明">2. 架构概览（示意图 + 说明）</h2>
+<h2 id="标准-adx-能力速览">2. 标准 AdX 能力速览</h2>
+<blockquote>
+<p>小结：先告诉你“行业里常规的 AdX
+长什么样”，再说明我们多做了哪些加料。</p>
+</blockquote>
+<h3 id="标准-adx-做什么">2.1 标准 AdX 做什么</h3>
+<ul>
+<li><strong>撮合买卖</strong>：预算方出钱、流量方给曝光，AdX
+负责撮合与结算。</li>
+<li><strong>实时响应</strong>：曝光到来时实时给出出价与素材，保障投放不断档。</li>
+<li><strong>数据闭环</strong>：采集曝光、点击、转化等指标，供双方对账。</li>
+<li><strong>安全与合规</strong>：过滤异常流量、执行频控、遵循行业协议（OpenRTB
+等）。</li>
+</ul>
+<h3 id="本方案的隐藏加料">2.2 本方案的“隐藏加料”</h3>
+<ul>
+<li><strong>点击/曝光监测封装</strong>：对接上游、下游时，AdX
+内部统一埋点并对外输出自家监测链接，自动屏蔽真实上下游信息，防止双方绕过平台直接对接。</li>
+<li><strong>灵活的日志剥离</strong>：根据合作深浅，决定向媒体/广告主回传多少字段，既保障信息对称，又能保护平台的资源池。</li>
+</ul>
+<h3 id="为什么要扣转化">2.3 为什么要“扣转化”</h3>
+<ul>
+<li><strong>利润兜底</strong>：在转化量不稳定时，预先扣掉一部分无效或低质量转化，确保我们有稳固的毛利。</li>
+<li><strong>风险缓冲</strong>：广告主停止回款或流量方忽然涨价时，扣转化可以为我们争取调度时间。</li>
+<li><strong>质量治理</strong>：配合风控标签，将可疑转化及时扣除，避免后续对账扯皮。</li>
+</ul>
+<blockquote>
+<p>小结：我们满足行业基本盘，又额外帮你把上下游信息藏好、把转化利差守住，让这套系统更贴合小公司的现金流需求。</p>
+</blockquote>
+<hr />
+<h2 id="架构概览示意图-说明">3. 架构概览（示意图 + 说明）</h2>
 <figure>
-<img src="diagrams/diagram01.svg" alt="图 1 架构概览" />
+<img src="diagrams/diagram01.png" alt="图 1 架构概览" />
 <figcaption aria-hidden="true">图 1 架构概览</figcaption>
 </figure>
-<p><a href="diagrams/diagram01.png">下载 PNG</a></p>
+<p><a href="diagrams/diagram01.svg">下载 SVG</a></p>
 <ul>
 <li>实时层：<code>adx-rtb/</code>
 接预算与流量请求，生成原始曝光、点击、收入、支出。</li>
@@ -202,16 +232,27 @@
 <li>运营层：<code>adx-admin</code> + <code>adx-frontend</code>
 提供可视化配置、报表、扣量、对账。</li>
 </ul>
+<h3 id="广告位与流量画像我们掌握的基础信息">3.1
+广告位与流量画像（我们掌握的基础信息）</h3>
+<ul>
+<li><strong>广告位档案</strong>：广告位
+ID、所属应用/网站、展示形式（开屏、信息流、视频等）、底价、日均曝光量。</li>
+<li><strong>流量标签</strong>：地域、机型、联网方式、投放时段、媒体评级（优、良、待观察、风险）。</li>
+<li><strong>质量评分</strong>：结合历史点击率、转化率、异常率，产出
+0-100 的流量得分，为扣量和扶持提供依据。</li>
+<li><strong>上下游映射</strong>：内部保存真实
+DSP、媒体编码，对外仅暴露我们包装后的追踪链接，保护供应链。</li>
+</ul>
 <blockquote>
 <p>小结：一头接预算，一头接流量，中间做策略与记账；后台即可“看账、改扣量、导出”。</p>
 </blockquote>
 <hr />
-<h2 id="数据流程现状与增强">3. 数据流程（现状与增强）</h2>
+<h2 id="数据流程现状与增强">4. 数据流程（现状与增强）</h2>
 <figure>
-<img src="diagrams/diagram02.svg" alt="图 2 数据流程" />
+<img src="diagrams/diagram02.png" alt="图 2 数据流程" />
 <figcaption aria-hidden="true">图 2 数据流程</figcaption>
 </figure>
-<p><a href="diagrams/diagram02.png">下载 PNG</a></p>
+<p><a href="diagrams/diagram02.svg">下载 SVG</a></p>
 <ul>
 <li>关键表：
 <ul>
@@ -226,18 +267,18 @@
 <p>小结：原始数据与扣量后的预期数据双轨保存，既能赚钱又能对账。</p>
 </blockquote>
 <hr />
-<h2 id="功能模块概览">4. 功能模块概览</h2>
+<h2 id="功能模块概览">5. 功能模块概览</h2>
 <figure>
-<img src="diagrams/diagram03.svg" alt="图 3 功能模块" />
+<img src="diagrams/diagram03.png" alt="图 3 功能模块" />
 <figcaption aria-hidden="true">图 3 功能模块</figcaption>
 </figure>
-<p><a href="diagrams/diagram03.png">下载 PNG</a></p>
+<p><a href="diagrams/diagram03.svg">下载 SVG</a></p>
 <ul>
 <li>每个模块建议配一张后台截图或接口示意（后续补充），提升视觉效果。</li>
 </ul>
 <hr />
-<h2 id="扣量机制现状与示意">5. 扣量机制（现状）与示意</h2>
-<h3 id="后台入口">5.1 后台入口</h3>
+<h2 id="扣量机制现状与示意">6. 扣量机制（现状）与示意</h2>
+<h3 id="后台入口">6.1 后台入口</h3>
 <ul>
 <li>页面：<code>adx-frontend/src/views/manage/account/detail/index.vue</code>（扣量设置弹窗）。</li>
 <li>API：
@@ -248,12 +289,12 @@
 <code>KnotDateServiceImpl.deductionLedger(...)</code>（按比例批量）。</li>
 </ul></li>
 </ul>
-<h3 id="数据写入流程">5.2 数据写入流程</h3>
+<h3 id="数据写入流程">6.2 数据写入流程</h3>
 <figure>
-<img src="diagrams/diagram04.svg" alt="图 4 扣量写入流程" />
+<img src="diagrams/diagram04.png" alt="图 4 扣量写入流程" />
 <figcaption aria-hidden="true">图 4 扣量写入流程</figcaption>
 </figure>
-<p><a href="diagrams/diagram04.png">下载 PNG</a></p>
+<p><a href="diagrams/diagram04.svg">下载 SVG</a></p>
 <ul>
 <li>批量扣量：按比例重算
 <code>show_smt_expected</code>、<code>clk_smt_expected</code>、<code>expenses_expected</code>
@@ -264,15 +305,9 @@
 <p>小结：两种扣量方式都保留原始值与预期值，核账时可追溯。</p>
 </blockquote>
 <hr />
-<h2 id="扣量策略落地示例">6. 扣量策略落地示例</h2>
-<h3 id="当日扣量案例">6.1 当日扣量案例</h3>
+<h2 id="扣量策略落地示例">7. 扣量策略落地示例</h2>
+<h3 id="当日扣量案例">7.1 当日扣量案例</h3>
 <table>
-<colgroup>
-<col style="width: 34%" />
-<col style="width: 9%" />
-<col style="width: 21%" />
-<col style="width: 34%" />
-</colgroup>
 <thead>
 <tr>
 <th>指标</th>
@@ -336,21 +371,21 @@
 <p>流程：后台输入扣量比例 → 系统写入 <code>web_report_ledger</code>
 预期字段 → 导出“原始 vs 预期”报表对账。</p>
 </blockquote>
-<h3 id="策略引擎规划图">6.2 策略引擎规划图</h3>
+<h3 id="策略引擎规划图">7.2 策略引擎规划图</h3>
 <figure>
-<img src="diagrams/diagram05.svg" alt="图 5 扣量策略引擎" />
+<img src="diagrams/diagram05.png" alt="图 5 扣量策略引擎" />
 <figcaption aria-hidden="true">图 5 扣量策略引擎</figcaption>
 </figure>
-<p><a href="diagrams/diagram05.png">下载 PNG</a></p>
+<p><a href="diagrams/diagram05.svg">下载 SVG</a></p>
 <ul>
 <li>分层示意表：</li>
 </ul>
 <table>
 <colgroup>
-<col style="width: 12%" />
-<col style="width: 36%" />
-<col style="width: 14%" />
-<col style="width: 36%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
 </colgroup>
 <thead>
 <tr>
@@ -388,12 +423,12 @@
 </tbody>
 </table>
 <hr />
-<h2 id="流量质量与扶持流程">7. 流量质量与扶持流程</h2>
+<h2 id="流量质量与扶持流程">8. 流量质量与扶持流程</h2>
 <figure>
-<img src="diagrams/diagram06.svg" alt="图 6 质量与扶持流程" />
+<img src="diagrams/diagram06.png" alt="图 6 质量与扶持流程" />
 <figcaption aria-hidden="true">图 6 质量与扶持流程</figcaption>
 </figure>
-<p><a href="diagrams/diagram06.png">下载 PNG</a></p>
+<p><a href="diagrams/diagram06.svg">下载 SVG</a></p>
 <ul>
 <li>扶持期动作：降低扣量 + 提供素材/定向建议 + A/B 测试。</li>
 <li>复盘：对扶持案例做周报，成功则恢复扣量，失败则转入风控。</li>
@@ -402,12 +437,12 @@
 <p>小结：质量评分支撑“扣得准”，扶持流程确保“该扶就扶”。</p>
 </blockquote>
 <hr />
-<h2 id="监控预警与对账">8. 监控、预警与对账</h2>
+<h2 id="监控预警与对账">9. 监控、预警与对账</h2>
 <figure>
-<img src="diagrams/diagram07.svg" alt="图 7 监控与对账流程" />
+<img src="diagrams/diagram07.png" alt="图 7 监控与对账流程" />
 <figcaption aria-hidden="true">图 7 监控与对账流程</figcaption>
 </figure>
-<p><a href="diagrams/diagram07.png">下载 PNG</a></p>
+<p><a href="diagrams/diagram07.svg">下载 SVG</a></p>
 <ul>
 <li>推荐指标：
 <ul>
@@ -422,35 +457,78 @@
 </ul></li>
 </ul>
 <hr />
-<h2 id="mvp-成果与迭代路线">9. MVP 成果与迭代路线</h2>
-<h3 id="mvp已完成">9.1 MVP（已完成）</h3>
+<h2 id="mvp-成果与迭代路线">10. MVP 成果与迭代路线</h2>
+<h3 id="mvp已完成">10.1 MVP（已完成）</h3>
 <ul>
 <li>手工扣量（比例 + 单条）、报表导出、审计留痕。</li>
 <li>日常对账流程、基础监控面板。</li>
 </ul>
-<h3 id="短期迭代1-2-个月">9.2 短期迭代（1-2 个月）</h3>
+<h3 id="短期迭代1-2-个月">10.2 短期迭代（1-2 个月）</h3>
 <ul>
 <li>按广告主/媒体分层的批量扣量。</li>
 <li>质量评分初版（规则阈值）。</li>
 <li>扣量异常告警。</li>
+<li>基础竞价价差策略：在保证成交率的前提下，允许我们对优质媒体加价
+5%-10%、对长尾媒体降价 5%-15%，赚取撮合差价。</li>
 <li>预期收益：利润率 +3~5%，异常扣量 -20%。</li>
 <li>风险：策略过严导致合作紧张 → 需预设回滚。</li>
 </ul>
-<h3 id="中期迭代3-6-个月">9.3 中期迭代（3-6 个月）</h3>
+<h3 id="中期迭代3-6-个月">10.3 中期迭代（3-6 个月）</h3>
 <ul>
 <li>策略引擎服务化（支持多维权重配置）。</li>
 <li>扶持工作台（自动生成优化建议）。</li>
 <li>指标看板与周报自动化。</li>
+<li>动态竞价调度：结合实时填充率、库存压力，自动调整出价区间，持续优化价差收益。</li>
 <li>预期收益：毛利 +8~12%，续投率 +10%。</li>
 <li>风险：策略复杂度增加 → 需完善配置管理与测试。</li>
 </ul>
+<h3 id="竞价价差策略可扩展">10.4 竞价价差策略（可扩展）</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>做法</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 采集底价</td>
+<td>记录各媒体曝光的实际底价、成交价</td>
+<td>了解真实成本线</td>
+</tr>
+<tr>
+<td>2. 设定安全利润</td>
+<td>给每个媒体/广告位设置最小毛利目标（如 15%）</td>
+<td>防止赔钱成交</td>
+</tr>
+<tr>
+<td>3. 调整出价</td>
+<td>若预算方出价远高于媒体底价，则保留部分价差；若接近底价，则降低扣量或触发扶持</td>
+<td>“多收一点差价，不砸盘”</td>
+</tr>
+<tr>
+<td>4. 监控回退</td>
+<td>出现填充率异常、媒体投诉时，自动回退到原价</td>
+<td>保护合作关系</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>小结：价差策略与扣量策略共用同一套数据与监控，从“跨价差”与“扣转化”两侧一起抬高利润。</p>
+</blockquote>
 <hr />
-<h2 id="部署与资源建议">10. 部署与资源建议</h2>
+<h2 id="部署与资源建议">11. 部署与资源建议</h2>
 <figure>
-<img src="diagrams/diagram08.svg" alt="图 8 部署拓扑" />
+<img src="diagrams/diagram08.png" alt="图 8 部署拓扑" />
 <figcaption aria-hidden="true">图 8 部署拓扑</figcaption>
 </figure>
-<p><a href="diagrams/diagram08.png">下载 PNG</a></p>
+<p><a href="diagrams/diagram08.svg">下载 SVG</a></p>
 <ul>
 <li>基础资源：
 <ul>
@@ -467,7 +545,7 @@
 </ul></li>
 </ul>
 <hr />
-<h2 id="代码锚点速查">11. 代码锚点速查</h2>
+<h2 id="代码锚点速查">12. 代码锚点速查</h2>
 <ul>
 <li>批量扣量：<code>adx-admin/src/main/java/.../KnotDateServiceImpl.java#deductionLedger</code></li>
 <li>批量
@@ -480,14 +558,14 @@ SQL：<code>adx-admin/src/main/resources/mapper/ReportLedgerMapper.xml#deduction
 <li>任务/调度：<code>adx-job-admin/</code>（可扩展监控、自动化任务）</li>
 </ul>
 <hr />
-<h2 id="附录">12. 附录</h2>
-<h3 id="字段速查">12.1 字段速查</h3>
+<h2 id="附录">13. 附录</h2>
+<h3 id="字段速查">13.1 字段速查</h3>
 <table>
 <colgroup>
-<col style="width: 29%" />
-<col style="width: 38%" />
-<col style="width: 9%" />
-<col style="width: 22%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
 </colgroup>
 <thead>
 <tr>
@@ -548,7 +626,7 @@ SQL：<code>adx-admin/src/main/resources/mapper/ReportLedgerMapper.xml#deduction
 </tr>
 </tbody>
 </table>
-<h3 id="接口速查">12.2 接口速查</h3>
+<h3 id="接口速查">13.2 接口速查</h3>
 <ul>
 <li><code>PUT /report/detail/buckle</code>：单条明细调整。</li>
 <li><code>PUT /report/detail/is/right</code>：对账标记。</li>

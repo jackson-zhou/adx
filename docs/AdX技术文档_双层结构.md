@@ -4,218 +4,266 @@
 
 ---
 
-## 1. 引言与目的
+## 1\. 引言与目的
 
-- 文档目的：说明 AdX 如何承接预算与流量、如何记账与扣量；并给出质量评估、动态策略、部署运维的落地方案。
-- 使用场景：当前为单预算 + 单流量主场景，弱化多方实时竞价，聚焦调度、结算与利润管理。
+*   文档目的：说明 AdX 如何承接预算与流量、如何记账与扣量；并给出质量评估、动态策略、部署运维的落地方案。
+*   使用场景：当前为单预算 + 单流量主场景，弱化多方实时竞价，聚焦调度、结算与利润管理。
 
 > 小结：现在就能投、能看账、能扣量赚钱；后续还能更聪明地“该扣就扣、该扶就扶”。
 
 ---
 
-## 2. 架构概览（示意图 + 说明）
+## 2\. 标准 AdX 能力速览
 
-![图 1 架构概览](diagrams/diagram01.svg)
+> 小结：先告诉你“行业里常规的 AdX 长什么样”，再说明我们多做了哪些加料。
 
-[下载 PNG](diagrams/diagram01.png)
+### 2.1 标准 AdX 做什么
 
-- 实时层：`adx-rtb/` 接预算与流量请求，生成原始曝光、点击、收入、支出。
-- 策略层：规划中的策略引擎，承载扣量、分层、质量评分。
-- 数据层：MySQL 存储核心报表表，日志仓用于大数据分析。
-- 运营层：`adx-admin` + `adx-frontend` 提供可视化配置、报表、扣量、对账。
+*   **撮合买卖**：预算方出钱、流量方给曝光，AdX 负责撮合与结算。
+*   **实时响应**：曝光到来时实时给出出价与素材，保障投放不断档。
+*   **数据闭环**：采集曝光、点击、转化等指标，供双方对账。
+*   **安全与合规**：过滤异常流量、执行频控、遵循行业协议（OpenRTB 等）。
+
+### 2.2 本方案的“隐藏加料”
+
+*   **点击/曝光监测封装**：对接上游、下游时，AdX 内部统一埋点并对外输出自家监测链接，自动屏蔽真实上下游信息，防止双方绕过平台直接对接。
+*   **灵活的日志剥离**：根据合作深浅，决定向媒体/广告主回传多少字段，既保障信息对称，又能保护平台的资源池。
+
+### 2.3 为什么要“扣转化”
+
+*   **利润兜底**：在转化量不稳定时，预先扣掉一部分无效或低质量转化，确保我们有稳固的毛利。
+*   **风险缓冲**：广告主停止回款或流量方忽然涨价时，扣转化可以为我们争取调度时间。
+*   **质量治理**：配合风控标签，将可疑转化及时扣除，避免后续对账扯皮。
+
+> 小结：我们满足行业基本盘，又额外帮你把上下游信息藏好、把转化利差守住，让这套系统更贴合小公司的现金流需求。
+
+---
+
+## 3\. 架构概览（示意图 + 说明）
+
+![图 1 架构概览](diagrams/diagram01.png)
+
+[下载 SVG](diagrams/diagram01.svg)
+
+*   实时层：`adx-rtb/` 接预算与流量请求，生成原始曝光、点击、收入、支出。
+*   策略层：规划中的策略引擎，承载扣量、分层、质量评分。
+*   数据层：MySQL 存储核心报表表，日志仓用于大数据分析。
+*   运营层：`adx-admin` + `adx-frontend` 提供可视化配置、报表、扣量、对账。
+
+### 3.1 广告位与流量画像（我们掌握的基础信息）
+
+*   **广告位档案**：广告位 ID、所属应用/网站、展示形式（开屏、信息流、视频等）、底价、日均曝光量。
+*   **流量标签**：地域、机型、联网方式、投放时段、媒体评级（优、良、待观察、风险）。
+*   **质量评分**：结合历史点击率、转化率、异常率，产出 0-100 的流量得分，为扣量和扶持提供依据。
+*   **上下游映射**：内部保存真实 DSP、媒体编码，对外仅暴露我们包装后的追踪链接，保护供应链。
 
 > 小结：一头接预算，一头接流量，中间做策略与记账；后台即可“看账、改扣量、导出”。
 
 ---
 
-## 3. 数据流程（现状与增强）
+## 4\. 数据流程（现状与增强）
 
-![图 2 数据流程](diagrams/diagram02.svg)
+![图 2 数据流程](diagrams/diagram02.png)
 
-[下载 PNG](diagrams/diagram02.png)
+[下载 SVG](diagrams/diagram02.svg)
 
-- 关键表：
-  - `web_report_ledger`：按广告位 + 日期汇总，持有原始/预期指标、扣量比例、分成比例、操作者信息。
-  - `web_report_detail`：明细级记录，支持单条扣量与备注。
-  - `web_report_channel` / `web_report_dist`：渠道、媒体维度的聚合。
+*   关键表：
+    *   `web_report_ledger`：按广告位 + 日期汇总，持有原始/预期指标、扣量比例、分成比例、操作者信息。
+    *   `web_report_detail`：明细级记录，支持单条扣量与备注。
+    *   `web_report_channel` / `web_report_dist`：渠道、媒体维度的聚合。
 
 > 小结：原始数据与扣量后的预期数据双轨保存，既能赚钱又能对账。
 
 ---
 
-## 4. 功能模块概览
+## 5\. 功能模块概览
 
-![图 3 功能模块](diagrams/diagram03.svg)
+![图 3 功能模块](diagrams/diagram03.png)
 
-[下载 PNG](diagrams/diagram03.png)
+[下载 SVG](diagrams/diagram03.svg)
 
-- 每个模块建议配一张后台截图或接口示意（后续补充），提升视觉效果。
+*   每个模块建议配一张后台截图或接口示意（后续补充），提升视觉效果。
 
 ---
 
-## 5. 扣量机制（现状）与示意
+## 6\. 扣量机制（现状）与示意
 
-### 5.1 后台入口
+### 6.1 后台入口
 
-- 页面：`adx-frontend/src/views/manage/account/detail/index.vue`（扣量设置弹窗）。
-- API：
-  - `PUT /report/detail/buckle` → `ReportDetailServiceImpl.buckle(...)`（单条明细）。
-  - `PUT /report/detail/deduction`（内部调用）→ `KnotDateServiceImpl.deductionLedger(...)`（按比例批量）。
+*   页面：`adx-frontend/src/views/manage/account/detail/index.vue`（扣量设置弹窗）。
+*   API：
+    *   `PUT /report/detail/buckle` → `ReportDetailServiceImpl.buckle(...)`（单条明细）。
+    *   `PUT /report/detail/deduction`（内部调用）→ `KnotDateServiceImpl.deductionLedger(...)`（按比例批量）。
 
-### 5.2 数据写入流程
+### 6.2 数据写入流程
 
-![图 4 扣量写入流程](diagrams/diagram04.svg)
+![图 4 扣量写入流程](diagrams/diagram04.png)
 
-[下载 PNG](diagrams/diagram04.png)
+[下载 SVG](diagrams/diagram04.svg)
 
-- 批量扣量：按比例重算 `show_smt_expected`、`clk_smt_expected`、`expenses_expected` 等字段。
-- 手工扣量：直接改写目标明细的预期值并记录备注。
+*   批量扣量：按比例重算 `show_smt_expected`、`clk_smt_expected`、`expenses_expected` 等字段。
+*   手工扣量：直接改写目标明细的预期值并记录备注。
 
 > 小结：两种扣量方式都保留原始值与预期值，核账时可追溯。
 
 ---
 
-## 6. 扣量策略落地示例
+## 7\. 扣量策略落地示例
 
-### 6.1 当日扣量案例
+### 7.1 当日扣量案例
 
-| 指标                         | 原始值 | 扣量 15% 后预期值 | 说明                         |
-|------------------------------|--------|-------------------|------------------------------|
-| 展示数 `show_smt`            | 1,000  | 850               | 扣量比例 0.85                |
-| 点击数 `clk_smt`             | 120    | 102               | 同比缩放                     |
-| 收入 `income` (元)           | 500    | 500               | 收入保持不变                 |
-| 支出 `expenses` (元)         | 300    | 255               | 分成比例 0.51 → 500 × 0.51  |
-| 分成比例 `divided_into`      | 0.51   | 0.51              | 记录供审计                   |
-| 扣量比例 `deduction`         | 0.85   | 0.85              | 记录供审计                   |
-| 操作者 `set_show_name`       | 张三   | 张三              | 保留操作者                   |
-| 操作时间 `set_show_time`     | 18:05  | 18:05             | 保留操作时间                 |
+| 指标 | 原始值 | 扣量 15% 后预期值 | 说明 |
+| --- | --- | --- | --- |
+| 展示数 `show_smt` | 1,000 | 850 | 扣量比例 0.85 |
+| 点击数 `clk_smt` | 120 | 102 | 同比缩放 |
+| 收入 `income` (元) | 500 | 500 | 收入保持不变 |
+| 支出 `expenses` (元) | 300 | 255 | 分成比例 0.51 → 500 × 0.51 |
+| 分成比例 `divided_into` | 0.51 | 0.51 | 记录供审计 |
+| 扣量比例 `deduction` | 0.85 | 0.85 | 记录供审计 |
+| 操作者 `set_show_name` | 张三 | 张三 | 保留操作者 |
+| 操作时间 `set_show_time` | 18:05 | 18:05 | 保留操作时间 |
 
 > 流程：后台输入扣量比例 → 系统写入 `web_report_ledger` 预期字段 → 导出“原始 vs 预期”报表对账。
 
-### 6.2 策略引擎规划图
+### 7.2 策略引擎规划图
 
-![图 5 扣量策略引擎](diagrams/diagram05.svg)
+![图 5 扣量策略引擎](diagrams/diagram05.png)
 
-[下载 PNG](diagrams/diagram05.png)
+[下载 SVG](diagrams/diagram05.svg)
 
-- 分层示意表：
+*   分层示意表：
 
-| 广告主等级 | 评估标准                          | 建议扣量区间 | 运营动作                          |
-|------------|-----------------------------------|--------------|-----------------------------------|
-| S          | ROI ≥ 150%，回款稳定              | 5% - 8%      | 保持稳定，重点客户                |
-| A          | ROI 100% - 150%，无重大投诉       | 8% - 12%     | 主要利润贡献                      |
-| B          | ROI 70% - 100%，待扶持            | 12% - 18%    | 搭配扶持策略 + 辅助优化           |
-| C          | ROI < 70%，或存在风险标签         | 18% - 25%    | 严格控制，必要时暂停或降级        |
+| 广告主等级 | 评估标准 | 建议扣量区间 | 运营动作 |
+| --- | --- | --- | --- |
+| S | ROI ≥ 150%，回款稳定 | 5% - 8% | 保持稳定，重点客户 |
+| A | ROI 100% - 150%，无重大投诉 | 8% - 12% | 主要利润贡献 |
+| B | ROI 70% - 100%，待扶持 | 12% - 18% | 搭配扶持策略 + 辅助优化 |
+| C | ROI \< 70%，或存在风险标签 | 18% - 25% | 严格控制，必要时暂停或降级 |
 
 ---
 
-## 7. 流量质量与扶持流程
+## 8\. 流量质量与扶持流程
 
-![图 6 质量与扶持流程](diagrams/diagram06.svg)
+![图 6 质量与扶持流程](diagrams/diagram06.png)
 
-[下载 PNG](diagrams/diagram06.png)
+[下载 SVG](diagrams/diagram06.svg)
 
-- 扶持期动作：降低扣量 + 提供素材/定向建议 + A/B 测试。
-- 复盘：对扶持案例做周报，成功则恢复扣量，失败则转入风控。
+*   扶持期动作：降低扣量 + 提供素材/定向建议 + A/B 测试。
+*   复盘：对扶持案例做周报，成功则恢复扣量，失败则转入风控。
 
 > 小结：质量评分支撑“扣得准”，扶持流程确保“该扶就扶”。
 
 ---
 
-## 8. 监控、预警与对账
+## 9\. 监控、预警与对账
 
-![图 7 监控与对账流程](diagrams/diagram07.svg)
+![图 7 监控与对账流程](diagrams/diagram07.png)
 
-[下载 PNG](diagrams/diagram07.png)
+[下载 SVG](diagrams/diagram07.svg)
 
-- 推荐指标：
-  - 扣量：日扣量、扣量率、超阈值客户列表。
-  - 利润：净利润、毛利率、ROAS、ARPU。
-  - 风控：异常点击、作弊标签命中率、媒体投诉率。
-- 对账流程：
-  - 每日导出原始/预期数据对比 → 媒体/广告主对账 → 留存盖章。
-  - 异常触发 → 复核 → 调整策略或回滚 → 记录闭环。
-
----
-
-## 9. MVP 成果与迭代路线
-
-### 9.1 MVP（已完成）
-- 手工扣量（比例 + 单条）、报表导出、审计留痕。
-- 日常对账流程、基础监控面板。
-
-### 9.2 短期迭代（1-2 个月）
-- 按广告主/媒体分层的批量扣量。
-- 质量评分初版（规则阈值）。
-- 扣量异常告警。
-- 预期收益：利润率 +3~5%，异常扣量 -20%。
-- 风险：策略过严导致合作紧张 → 需预设回滚。
-
-### 9.3 中期迭代（3-6 个月）
-- 策略引擎服务化（支持多维权重配置）。
-- 扶持工作台（自动生成优化建议）。
-- 指标看板与周报自动化。
-- 预期收益：毛利 +8~12%，续投率 +10%。
-- 风险：策略复杂度增加 → 需完善配置管理与测试。
+*   推荐指标：
+    *   扣量：日扣量、扣量率、超阈值客户列表。
+    *   利润：净利润、毛利率、ROAS、ARPU。
+    *   风控：异常点击、作弊标签命中率、媒体投诉率。
+*   对账流程：
+    *   每日导出原始/预期数据对比 → 媒体/广告主对账 → 留存盖章。
+    *   异常触发 → 复核 → 调整策略或回滚 → 记录闭环。
 
 ---
 
-## 10. 部署与资源建议
+## 10\. MVP 成果与迭代路线
 
-![图 8 部署拓扑](diagrams/diagram08.svg)
+### 10.1 MVP（已完成）
 
-[下载 PNG](diagrams/diagram08.png)
+*   手工扣量（比例 + 单条）、报表导出、审计留痕。
+*   日常对账流程、基础监控面板。
 
-- 基础资源：
-  - `adx-rtb`：4C8G × 2，支持横向扩容。
-  - `adx-admin`：2C4G。
-  - MySQL：4C16G（主库）+ 只读副本。
-  - 日志：对象存储保留 ≥30 天热数据。
-- 运维建议：
-  - Docker/K8s 或者轻量容器化部署。
-  - 蓝绿/灰度以便策略调整时平滑上线。
-  - 关键配置（扣量比例、策略脚本）应备份并建立审批流。
+### 10.2 短期迭代（1-2 个月）
+
+*   按广告主/媒体分层的批量扣量。
+*   质量评分初版（规则阈值）。
+*   扣量异常告警。
+*   基础竞价价差策略：在保证成交率的前提下，允许我们对优质媒体加价 5%-10%、对长尾媒体降价 5%-15%，赚取撮合差价。
+*   预期收益：利润率 +3~5%，异常扣量 -20%。
+*   风险：策略过严导致合作紧张 → 需预设回滚。
+
+### 10.3 中期迭代（3-6 个月）
+
+*   策略引擎服务化（支持多维权重配置）。
+*   扶持工作台（自动生成优化建议）。
+*   指标看板与周报自动化。
+*   动态竞价调度：结合实时填充率、库存压力，自动调整出价区间，持续优化价差收益。
+*   预期收益：毛利 +8~12%，续投率 +10%。
+*   风险：策略复杂度增加 → 需完善配置管理与测试。
+
+### 10.4 竞价价差策略（可扩展）
+
+| 步骤 | 做法 | 说明 |
+| --- | --- | --- |
+| 1\. 采集底价 | 记录各媒体曝光的实际底价、成交价 | 了解真实成本线 |
+| 2\. 设定安全利润 | 给每个媒体/广告位设置最小毛利目标（如 15%） | 防止赔钱成交 |
+| 3\. 调整出价 | 若预算方出价远高于媒体底价，则保留部分价差；若接近底价，则降低扣量或触发扶持 | “多收一点差价，不砸盘” |
+| 4\. 监控回退 | 出现填充率异常、媒体投诉时，自动回退到原价 | 保护合作关系 |
+
+> 小结：价差策略与扣量策略共用同一套数据与监控，从“跨价差”与“扣转化”两侧一起抬高利润。
 
 ---
 
-## 11. 代码锚点速查
+## 11\. 部署与资源建议
 
-- 批量扣量：`adx-admin/src/main/java/.../KnotDateServiceImpl.java#deductionLedger`
-- 批量 SQL：`adx-admin/src/main/resources/mapper/ReportLedgerMapper.xml#deductionLedger`
-- 单条扣量：`adx-admin/src/main/java/.../ReportDetailServiceImpl.java#buckle`
-- 报表实体：`adx-admin/src/main/java/.../dao/entity/ReportLedger.java`
-- 前端表单：`adx-frontend/src/views/manage/account/detail/index.vue`
-- API 调用：`adx-frontend/src/api/manage/account/detail.js`
-- 任务/调度：`adx-job-admin/`（可扩展监控、自动化任务）
+![图 8 部署拓扑](diagrams/diagram08.png)
+
+[下载 SVG](diagrams/diagram08.svg)
+
+*   基础资源：
+    *   `adx-rtb`：4C8G × 2，支持横向扩容。
+    *   `adx-admin`：2C4G。
+    *   MySQL：4C16G（主库）+ 只读副本。
+    *   日志：对象存储保留 ≥30 天热数据。
+*   运维建议：
+    *   Docker/K8s 或者轻量容器化部署。
+    *   蓝绿/灰度以便策略调整时平滑上线。
+    *   关键配置（扣量比例、策略脚本）应备份并建立审批流。
 
 ---
 
-## 12. 附录
+## 12\. 代码锚点速查
 
-### 12.1 字段速查
+*   批量扣量：`adx-admin/src/main/java/.../KnotDateServiceImpl.java#deductionLedger`
+*   批量 SQL：`adx-admin/src/main/resources/mapper/ReportLedgerMapper.xml#deductionLedger`
+*   单条扣量：`adx-admin/src/main/java/.../ReportDetailServiceImpl.java#buckle`
+*   报表实体：`adx-admin/src/main/java/.../dao/entity/ReportLedger.java`
+*   前端表单：`adx-frontend/src/views/manage/account/detail/index.vue`
+*   API 调用：`adx-frontend/src/api/manage/account/detail.js`
+*   任务/调度：`adx-job-admin/`（可扩展监控、自动化任务）
 
-| 字段                      | 说明                               | 类型    | 所属表              |
-|---------------------------|------------------------------------|---------|---------------------|
-| `show_smt`                | 原始展示数                         | INT     | `web_report_ledger` |
-| `show_smt_expected`       | 扣量后展示数                       | INT     | `web_report_ledger` |
-| `clk_smt` / `clk_smt_expected` | 原始/预期点击数               | INT     | `web_report_ledger` |
-| `income` / `income_expected`   | 收入原始/预期（乘 1e7 存储）| BIGINT  | `web_report_ledger` |
-| `expenses` / `expenses_expected` | 支出原始/预期             | BIGINT  | `web_report_ledger` |
-| `deduction`               | 扣量比例（0~1）                    | DECIMAL | `web_report_ledger` |
-| `divided_into`            | 分成比例                           | DECIMAL | `web_report_ledger` |
-| `remark`                  | 运营备注                           | VARCHAR | `web_report_detail` |
+---
 
-### 12.2 接口速查
+## 13\. 附录
 
-- `PUT /report/detail/buckle`：单条明细调整。
-- `PUT /report/detail/is/right`：对账标记。
-- `GET /report/detail/select`：明细报表查询。
-- （规划）`POST /strategy/deduction/rules`：策略规则配置。
+### 13.1 字段速查
+
+| 字段 | 说明 | 类型 | 所属表 |
+| --- | --- | --- | --- |
+| `show_smt` | 原始展示数 | INT | `web_report_ledger` |
+| `show_smt_expected` | 扣量后展示数 | INT | `web_report_ledger` |
+| `clk_smt` / `clk_smt_expected` | 原始/预期点击数 | INT | `web_report_ledger` |
+| `income` / `income_expected` | 收入原始/预期（乘 1e7 存储） | BIGINT | `web_report_ledger` |
+| `expenses` / `expenses_expected` | 支出原始/预期 | BIGINT | `web_report_ledger` |
+| `deduction` | 扣量比例（0~1） | DECIMAL | `web_report_ledger` |
+| `divided_into` | 分成比例 | DECIMAL | `web_report_ledger` |
+| `remark` | 运营备注 | VARCHAR | `web_report_detail` |
+
+### 13.2 接口速查
+
+*   `PUT /report/detail/buckle`：单条明细调整。
+*   `PUT /report/detail/is/right`：对账标记。
+*   `GET /report/detail/select`：明细报表查询。
+*   （规划）`POST /strategy/deduction/rules`：策略规则配置。
 
 ---
 
 ### 结语
 
-- 现在：已经可以通过后台“手工或批量扣量”并保留原始数据，确保对账透明。
-- 未来：引入质量评分与策略引擎，实现“扣得精准、扶得及时、赚得可控”，并配套监控、预警与运维保障。
-
+*   现在：已经可以通过后台“手工或批量扣量”并保留原始数据，确保对账透明。
+*   未来：引入质量评分与策略引擎，实现“扣得精准、扶得及时、赚得可控”，并配套监控、预警与运维保障。

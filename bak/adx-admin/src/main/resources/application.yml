@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: adx-rtb
+  profiles:
+    active: dev
+
+## Mybatis plus 配置
+mybatis-plus:
+  typeAliasesPackage: com.dezhong.adx.admin.mapper
+  mapper-locations: "classpath:mapper/*xml"
+  global-config:
+    db-config:
+      id-type: auto
+    mapper-registry-cache: true
+
+
+## HTTP GZIP
+server:
+  compression:
+    enabled: true
+    mime-types: application/json
+
+
+    # 腾讯企业邮箱配置
+mail:
+  configuration:
+    #发件人地址
+    sender-address: "xxxxxx@sdzdtech.com"
+    #发件人账户名
+    sender-account: "xxxxxx@sdzdtech.com"
+    #发件人账户密码
+    sender-password: "xxxxxx"
+    #认证方式
+    verification-method: "true"
+    #设置传输协议
+    transfer-protocol: "smtp"
+    #SMTP服务器地址
+    service-address: "smtp.exmail.qq.com"
