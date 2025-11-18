@@ -20,6 +20,16 @@ services:
     ports:
       - "6379:6379"
 
+  clickhouse:
+    image: clickhouse/clickhouse-server:23.12
+    container_name: adx-clickhouse
+    restart: unless-stopped
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+
   adx-rtb:
     build:
       context: ../adx-rtb
@@ -36,6 +46,27 @@ services:
       - mysql
       - redis
 
+  adx-admin:
+    build:
+      context: ..
+      dockerfile: adx-admin/Dockerfile
+    image: adx-admin:latest
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-adx}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_MASTER_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-adx}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_MASTER_USERNAME: root
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_MASTER_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    ports:
+      - "18081:8081"
+    depends_on:
+      - mysql
+      - redis
+
   adx-frontend:
     build:
       context: ../adx-frontend
@@ -47,7 +78,36 @@ services:
       - "5173:80"
     depends_on:
       - adx-rtb
+      - adx-admin
+
+  adx-frontend-vue:
+    build:
+      context: ../adx-frontend-vue
+      dockerfile: Dockerfile
+    image: adx-frontend-vue:latest
+    environment:
+      VUE_APP_BASE_API: http://localhost:18081
+    ports:
+      - "8070:80"
+    depends_on:
+      - adx-admin
+
+  adx-job-admin:
+    build:
+      context: ../adx-job-admin
+      dockerfile: Dockerfile
+    image: adx-job-admin:latest
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${JOB_DB:-xxl_job}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    ports:
+      - "18082:8088"
+    depends_on:
+      - mysql
 
 volumes:
   mysql-data:
+  clickhouse-data:
 

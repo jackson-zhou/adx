@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.CreativeMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.Creative" id="CreativeMap">
+        <result property="creativeId" column="creative_id" jdbcType="INTEGER"/>
+        <result property="crid" column="crid" jdbcType="VARCHAR"/>
+        <result property="crmd5" column="crmd5" jdbcType="VARCHAR"/>
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="planId" column="plan_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="contentType" column="content_type" jdbcType="INTEGER"/>
+        <result property="creativeStatus" column="creative_status" jdbcType="INTEGER"/>
+        <result property="cert" column="cert" jdbcType="INTEGER"/>
+        <result property="refuseReason" column="refuse_reason" jdbcType="VARCHAR"/>
+        <result property="dpAddress" column="dp_address" jdbcType="VARCHAR"/>
+        <result property="landingPage" column="landing_page" jdbcType="VARCHAR"/>
+        <result property="appPkg" column="app_pkg" jdbcType="VARCHAR"/>
+        <result property="imgUrl" column="img_url" jdbcType="VARCHAR"/>
+        <result property="videoUrl" column="video_url" jdbcType="VARCHAR"/>
+        <result property="videoSize" column="video_size" jdbcType="INTEGER"/>
+        <result property="duration" column="duration" jdbcType="INTEGER"/>
+        <result property="width" column="width" jdbcType="VARCHAR"/>
+        <result property="height" column="height" jdbcType="VARCHAR"/>
+        <result property="imgSize" column="img_size" jdbcType="VARCHAR"/>
+        <result property="title" column="title" jdbcType="VARCHAR"/>
+        <result property="textDesc" column="text_desc" jdbcType="VARCHAR"/>
+        <result property="brand" column="brand" jdbcType="VARCHAR"/>
+        <result property="videoWidth" column="video_width" jdbcType="INTEGER"/>
+        <result property="videoHeight" column="video_height" jdbcType="INTEGER"/>
+        <result property="videoType" column="video_type" jdbcType="VARCHAR"/>
+        <result property="startTime" column="start_time" jdbcType="VARCHAR"/>
+        <result property="endTime" column="end_time" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="VARCHAR"/>
+        <result property="lastUpdateTime" column="last_update_time" jdbcType="VARCHAR"/>
+    </resultMap>
+    <select id="checkCreativeExists" resultType="java.lang.Integer">
+        SELECT count(1)
+        FROM web_creative
+        WHERE (datediff(end_time,now()) &lt;= 0 AND crmd5 = #{crmd5} AND slot_id = #{slotId} AND dsp_slot_id = #{dspSlotId})
+           OR (crmd5 = #{crmd5} AND slot_id = #{slotId} AND dsp_slot_id = #{dspSlotId})
+    </select>
+
+
+    <select id="getCreativeList" resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetCreativeListRes">
+        SELECT wc.creative_id      AS creativeId,
+        wc.plan_id          AS planId,
+        wsp.plan_name       AS planName,
+        wc.creative_status  AS creativeStatus,
+        wc.creative_type    AS creativeType,
+        wstn.slot_type_name AS creativeTypeName,
+        wc.tpid             AS tpid,
+        wst.img_standard    AS imgStandard,
+        wst.video_standard  AS videoStandard,
+        wc.dp_address       AS dpAddress,
+        wc.landing_page     AS landingPage,
+        wc.img_url          AS imgUrl,
+        wc.video_url        AS videoUrl,
+        wc.title            AS title,
+        wc.text_desc        AS textDesc,
+        wc.creative_set     AS creativeSet,
+        temp.showSmt,
+        temp.clkSmt,
+        temp.clkSmtRate,
+        temp.dpSmt,
+        temp.dpSmtRate
+        FROM (
+        SELECT wrm.creative_id                                           AS creativeIdWrm,
+        IFNULL(SUM(wrm.show_smt), 0)                              AS showSmt,
+        IFNULL(SUM(wrm.clk_smt), 0)                               AS clkSmt,
+        IFNULL(ROUND(SUM(wrm.clk_smt) / SUM(wrm.show_smt), 2), 0) AS clkSmtRate,
+        IFNULL(SUM(wrm.dp_smt), 0)                                AS dpSmt,
+        IFNULL(ROUND(SUM(wrm.dp_smt) / SUM(wrm.clk_smt), 2), 0)   AS dpSmtRate
+        FROM web_report_mat AS wrm
+        WHERE wrm.creative_id IS NOT NULL
+
+        GROUP BY wrm.creative_id
+        ) temp
+        RIGHT JOIN web_creative AS wc ON (temp.creativeIdWrm = wc.creative_id)
+        INNER JOIN web_slot_plan AS wsp ON (wc.plan_id = wsp.plan_id)
+        INNER JOIN web_slot_template AS wst ON (wc.tpid = wst.tpid)
+        INNER JOIN web_slot_type AS wstn ON (wc.creative_type = wstn.slot_type_id)
+        <where>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                temp.creativeIdWrm IS NOT NULL
+            </if>
+            <if test="req.creativeId != null">
+                wc.creative_id = #{req.creativeId}
+            </if>
+            <if test="req.searchKey != null">
+                AND CONCAT(wsp.plan_id,wsp.plan_name) LIKE CONCAT('%',#{req.searchKey},'%')
+            </if>
+            <!-- 这是计划 状态 -->
+            <if test="req.planState != null and req.planState == 0">
+                AND wsp.state = #{req.planState}
+            </if>
+            <if test="req.planState != null and req.planState == 1">
+                AND wsp.state = #{req.planState}
+            </if>
+            <if test="req.planState != null and req.planState == 2">
+                AND wsp.state = #{req.planState}
+            </if>
+            <if test="req.planState != null and req.planState == 3">
+                AND wsp.state != #{req.planState}
+            </if>
+
+
+            <!-- 这是 创意状态 -->
+            <if test="req.creativeSet != null and req.creativeSet == 0">
+                AND wc.creative_set = #{req.creativeSet}
+            </if>
+            <if test="req.creativeSet != null and req.creativeSet == 1">
+                AND wc.creative_set = #{req.creativeSet}
+            </if>
+            <if test="req.creativeSet != null and req.creativeSet == 2">
+                AND wc.creative_set = #{req.creativeSet}
+            </if>
+            <if test="req.creativeSet != null and req.creativeSet == 3">
+                AND wc.creative_set != #{req.creativeSet}
+            </if>
+
+            <!-- 这是 创意类型 -->
+            <if test="req.creativeType != null">
+                AND wc.creative_type = #{req.creativeType}
+            </if>
+
+            <!-- 所有创意尺寸 -->
+            <if test="req.templateId != null">
+                AND wst.tpid = #{req.templateId}
+            </if>
+
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND wc.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+        </where>
+    </select>
+
+    <select id="downSlotCreativeList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.slot.DownCreativeListRes">
+        SELECT wc.creative_id      AS creativeId,
+        wc.plan_id          AS planId,
+        wsp.plan_name       AS planName,
+        wc.creative_status  AS creativeStatus,
+        wc.creative_type    AS creativeType,
+        wstn.slot_type_name AS creativeTypeName,
+        wc.tpid             AS tpid,
+        wst.img_standard    AS imgStandard,
+        wst.video_standard  AS videoStandard,
+        wc.dp_address       AS dpAddress,
+        wc.landing_page     AS landingPage,
+        wc.img_url          AS imgUrl,
+        wc.video_url        AS videoUrl,
+        wc.title            AS title,
+        wc.text_desc        AS textDesc,
+        wc.creative_set     AS creativeSet,
+        temp.showSmt,
+        temp.clkSmt,
+        temp.clkSmtRate,
+        temp.dpSmt,
+        temp.dpSmtRate
+        FROM (
+        SELECT wrm.creative_id                                           AS creativeIdWrm,
+        IFNULL(SUM(wrm.show_smt), 0)                              AS showSmt,
+        IFNULL(SUM(wrm.clk_smt), 0)                               AS clkSmt,
+        IFNULL(ROUND(SUM(wrm.clk_smt) / SUM(wrm.show_smt), 2), 0) AS clkSmtRate,
+        IFNULL(SUM(wrm.dp_smt), 0)                                AS dpSmt,
+        IFNULL(ROUND(SUM(wrm.dp_smt) / SUM(wrm.clk_smt), 2), 0)   AS dpSmtRate
+        FROM web_report_mat AS wrm
+        WHERE wrm.creative_id IS NOT NULL
+
+        GROUP BY wrm.creative_id
+        ) temp
+        RIGHT JOIN web_creative AS wc ON (temp.creativeIdWrm = wc.creative_id)
+        INNER JOIN web_slot_plan AS wsp ON (wc.plan_id = wsp.plan_id)
+        INNER JOIN web_slot_template AS wst ON (wc.tpid = wst.tpid)
+        INNER JOIN web_slot_type AS wstn ON (wc.creative_type = wstn.slot_type_id)
+        <where>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                temp.creativeIdWrm IS NOT NULL
+            </if>
+            <if test="req.creativeId != null">
+                wc.creative_id = #{req.creativeId}
+            </if>
+            <if test="req.searchKey != null">
+                AND CONCAT(wsp.plan_id,wsp.plan_name) LIKE CONCAT('%',#{req.searchKey},'%')
+            </if>
+            <!-- 这是计划 状态 -->
+            <if test="req.planState != null and req.planState == 0">
+                AND wsp.state = #{req.planState}
+            </if>
+            <if test="req.planState != null and req.planState == 1">
+                AND wsp.state = #{req.planState}
+            </if>
+            <if test="req.planState != null and req.planState == 2">
+                AND wsp.state = #{req.planState}
+            </if>
+            <if test="req.planState != null and req.planState == 3">
+                AND wsp.state != #{req.planState}
+            </if>
+
+
+            <!-- 这是 创意状态 -->
+            <if test="req.creativeSet != null and req.creativeSet == 0">
+                AND wc.creative_set = #{req.creativeSet}
+            </if>
+            <if test="req.creativeSet != null and req.creativeSet == 1">
+                AND wc.creative_set = #{req.creativeSet}
+            </if>
+            <if test="req.creativeSet != null and req.creativeSet == 2">
+                AND wc.creative_set = #{req.creativeSet}
+            </if>
+            <if test="req.creativeSet != null and req.creativeSet == 3">
+                AND wc.creative_set != #{req.creativeSet}
+            </if>
+
+            <!-- 这是 创意类型 -->
+            <if test="req.creativeType != null">
+                AND wc.creative_type = #{req.creativeType}
+            </if>
+
+            <!-- 所有创意尺寸 -->
+            <if test="req.templateId != null">
+                AND wst.tpid = #{req.templateId}
+            </if>
+
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND wc.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+        </where>
+    </select>
+    <select id="creativeStatusList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.slot.CreativeStatusRes">
+        SELECT temp.*,
+        wst.img_standard   AS imgStandard,
+        wst.video_standard AS videoStandard,
+        wstt.slot_type_name AS slotTypeName,
+        wuc.dsp_name       AS dspName
+        FROM (
+        SELECT wc.creative_id       AS creativeId,
+        wc.plan_id           AS planId,
+        wc.creative_type     AS creativeType,
+        wc.img_url           AS imgUrl,
+        wc.video_url         AS videoUrl,
+        wc.title             AS title,
+        wc.text_desc         AS textDesc,
+        wc.landing_page      AS landingPage,
+        wc.tpid              AS tpid,
+        wc.last_update_time  AS lastUpdateTime,
+        wc.creative_status   AS creativeStatus,
+        wc.creative_describe AS creativeDescribe,
+        wc.cert              AS cert,
+        wc.last_update_time  AS last_update_time
+        FROM web_creative AS wc
+        ) temp
+        INNER JOIN web_slot_template AS wst ON (temp.tpid = wst.tpid)
+        INNER JOIN web_slot_plan AS wsp ON (temp.planId = wsp.plan_id)
+        INNER JOIN web_user_dsp AS wuc ON (wsp.dsp_id = wuc.dsp_id)
+        INNER JOIN web_slot_type AS wstt ON (temp.creativeType = wstt.slot_type_id)
+        <where>
+            <if test="req.searchKey != null">
+                CONCAT(temp.title,temp.creativeId) LIKE CONCAT('%',#{req.searchKey},'%')
+            </if>
+
+            <if test="req.dspId != null">
+                AND wsp.dsp_id = #{req.dspId}
+            </if>
+
+            <if test="req.creativeType != null">
+                AND temp.creativeType = #{req.creativeType}
+            </if>
+
+            <if test="req.tpid != null">
+                AND temp.tpid = #{req.tpid}
+            </if>
+
+            <if test="req.creativeStatus != null">
+                AND temp.creativeStatus = #{req.creativeStatus}
+            </if>
+
+            <if test="req.cert != null">
+                AND temp.cert = #{req.cert}
+            </if>
+        </where>
+    </select>
+
+
+    <select id="getOneCreative" resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetNoeCreativeRes">
+        SELECT wc.plan_id          AS planId,
+               wsp.plan_name       AS planName,
+               wc.creative_type    AS creativeType,
+               wstt.slot_type_name AS slotTypeName,
+               wc.tpid             AS tpid,
+               wst.img_standard    AS imgStandard,
+               wst.video_standard  AS videoStandard,
+
+               wc.img_url          AS imgUrl,
+               wc.video_url        AS videoUrl,
+               wc.title            AS title,
+               wc.text_desc        AS textDesc,
+               wc.landing_page     AS landingPage,
+               wc.dp_address       AS dpAddress
+        FROM web_creative AS wc
+                 INNER JOIN web_slot_template AS wst ON (wc.tpid = wst.tpid)
+                 INNER JOIN web_slot_type AS wstt ON (wc.creative_type = wstt.slot_type_id)
+                 INNER JOIN web_slot_plan wsp ON (wc.plan_id = wsp.plan_id)
+        WHERE creative_id = #{req.creativeId}
+    </select>
+</mapper>
+

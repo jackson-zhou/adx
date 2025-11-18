@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.SysUserRoleMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.SysUserRole" id="SysUserRoleMap">
+        <result property="accountId" column="account_id" jdbcType="INTEGER"/>
+        <result property="roleId" column="role_id" jdbcType="INTEGER"/>
+    </resultMap>
+    <select id="roleManagementList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.account.permission.RoleManageListRes">
+        SELECT
+        wsr.role_id         AS roleId,
+        wsr.role_name       AS roleName,
+        wsr.create_time     AS createTime,
+        wsr.role_type       AS roleType,
+        wsr.role_status     AS  roleStatus,
+        COUNT(wsur.account_id)  AS accountNumber
+        FROM web_sys_role AS wsr
+        LEFT JOIN web_sys_user_role AS wsur ON (wsur.role_id = wsr.role_id)
+        GROUP BY wsr.role_id
+    </select>
+
+</mapper>
+

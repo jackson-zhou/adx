@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.rtb.dao.mapper.SlotDspMapper">
+
+    <resultMap type="com.dezhong.adx.rtb.dao.entity.SlotDsp" id="SlotDspMap">
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="slotTypeId" column="slot_type_id" jdbcType="INTEGER"/>
+        <result property="dspSlotName" column="dsp_slot_name" jdbcType="VARCHAR"/>
+        <result property="dspSlotCode" column="dsp_slot_code" jdbcType="VARCHAR"/>
+        <result property="dspSlotExt" column="dsp_slot_ext" jdbcType="VARCHAR"/>
+        <result property="billingType" column="billing_type" jdbcType="INTEGER"/>
+        <result property="settlementType" column="settlement_type" jdbcType="INTEGER"/>
+        <result property="cpmPrice" column="cpm_price" jdbcType="INTEGER"/>
+        <result property="maxQps" column="max_qps" jdbcType="INTEGER"/>
+        <result property="isEnable" column="is_enable" jdbcType="INTEGER"/>
+        <result property="appName" column="app_name" jdbcType="VARCHAR"/>
+        <result property="appBundle" column="app_bundle" jdbcType="VARCHAR"/>
+        <result property="appVer" column="app_ver" jdbcType="VARCHAR"/>
+        <result property="budget" column="budget" jdbcType="VARCHAR"/>
+        <result property="evenlyStatus" column="evenly_status" jdbcType="INTEGER"/>
+        <result property="flowType" column="flow_type" jdbcType="INTEGER"/>
+        <result property="flowSize" column="flow_size" jdbcType="INTEGER"/>
+        <result property="createTime" column="create_time" jdbcType="VARCHAR"/>
+        <result property="updateTime" column="update_time" jdbcType="VARCHAR"/>
+    </resultMap>
+    <select id="selectAllSlotDspInfo" resultType="com.dezhong.adx.rtb.bean.SlotDspRule">
+        SELECT
+            dsp_slot_id,
+            dsp_id,
+            slot_type_id,
+            dsp_slot_code,
+            dsp_slot_ext,
+            billing_type,
+            settlement_type,
+            cpm_price,
+            IFNULL(max_qps,0) AS max_qps,
+            evenly_status,
+            flow_type,
+            IFNULL(flow_size,0) AS flow_size,
+            0 AS flow_uniform_size
+        FROM
+            web_slot_dsp
+        WHERE
+            is_enable = 0 AND billing_type = 0
+    </select>
+
+</mapper>
+

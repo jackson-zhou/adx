@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.DspLinkMapper">
+  <resultMap id="BaseResultMap" type="com.dezhong.adx.admin.dao.entity.DspLink">
+    <id column="link_id" jdbcType="INTEGER" property="linkId" />
+    <result column="dsp_id" jdbcType="INTEGER" property="dspId" />
+    <result column="link_platform" jdbcType="TINYINT" property="linkPlatform" />
+    <result column="link_name" jdbcType="VARCHAR" property="linkName" />
+    <result column="link_channel" jdbcType="VARCHAR" property="linkChannel" />
+    <result column="link_url" jdbcType="VARCHAR" property="linkUrl" />
+    <result column="deeplink" jdbcType="VARCHAR" property="deeplink" />
+    <result column="link_remark" jdbcType="VARCHAR" property="linkRemark" />
+    <result column="link_ext" jdbcType="VARCHAR" property="linkExt" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+    <select id="getLinkList" resultType="com.dezhong.adx.admin.controller.bean.res.link.GetDspLinkRes">
+        SELECT wdl.*,wud.dsp_name,wud.dsp_id FROM web_dsp_link AS wdl INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        <where>
+            <if test="req.linkId != null">
+                AND wdl.link_id = #{req.linkId}
+            </if>
+            <if test="req.dspId != null">
+                AND wud.dsp_id = #{req.dspId}
+            </if>
+            AND is_delete = 0
+        </where>
+    </select>
+</mapper>

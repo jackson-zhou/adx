@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.SummaryReportMatMapper">
+    <delete id="deleteReportMatTemp">
+        DELETE FROM web_report_mat_temp WHERE mark = #{mark} AND create_time &lt;= #{groupTime}
+    </delete>
+
+    <select id="groupReportMinute" resultType="com.dezhong.adx.admin.dao.entity.ReportMat">
+        SELECT time_hour,
+               channel_id,
+               dsp_id,
+               app_id,
+               slot_id,
+               dsp_slot_id,
+               monitor_id,
+               link_id,
+               IFNULL(SUM(`req_smt`), 0)      AS `req_smt`,
+               IFNULL(SUM(`res_smt`), 0)      AS `res_smt`,
+               IFNULL(SUM(`uni_win_smt`), 0)      AS `uni_win_smt`,
+               IFNULL(SUM(`show_smt`), 0)      AS `show_smt`,
+               IFNULL(SUM(`uni_show_smt`), 0)      AS `uni_show_smt`,
+               IFNULL(SUM(`clk_smt`), 0)      AS `clk_smt`,
+               IFNULL(SUM(`uni_clk_smt`), 0)      AS `uni_clk_smt`,
+               IFNULL(SUM(`activate`), 0)      AS `activate`,
+               IFNULL(SUM(`evoke`), 0)      AS `evoke`,
+               IFNULL(SUM(`login`), 0)      AS `login`,
+               IFNULL(SUM(`register`), 0)      AS `register`,
+               IFNULL(SUM(`payment`), 0)      AS `payment`,
+               IFNULL(SUM(`customer_acquisition`), 0)      AS `customer_acquisition`,
+               IFNULL(SUM(`next_stay`), 0)      AS `next_stay`,
+               IFNULL(SUM(`visits`), 0)      AS `visits`,
+               IFNULL(SUM(`authentication`), 0)      AS `authentication`,
+               IFNULL(SUM(`place_order`), 0)      AS `place_order`,
+               IFNULL(SUM(`finish_the_order`), 0)      AS `finish_the_order`,
+               IFNULL(SUM(`base_price`), 0)      AS `base_price`,
+               IFNULL(SUM(`win_price`), 0)      AS `win_price`,
+               0                                      AS `mark`
+        FROM web_report_mat_temp
+        WHERE mark = #{mark}
+          AND create_time &lt;= #{groupTime}
+        GROUP BY time_hour,
+                 channel_id,
+                 dsp_id,
+                 app_id,
+                 slot_id,
+                 dsp_slot_id,
+                 monitor_id,
+                 link_id
+    </select>
+    <select id="groupReport" resultType="com.dezhong.adx.admin.dao.entity.ReportMat">
+        SELECT time_hour,
+               channel_id,
+               dsp_id,
+               app_id,
+               slot_id,
+               dsp_slot_id,
+               monitor_id,
+               link_id,
+               IFNULL(SUM(`req_smt`), 0)      AS `req_smt`,
+               IFNULL(SUM(`res_smt`), 0)      AS `res_smt`,
+               IFNULL(SUM(`uni_win_smt`), 0)      AS `uni_win_smt`,
+               IFNULL(SUM(`show_smt`), 0)      AS `show_smt`,
+               IFNULL(SUM(`uni_show_smt`), 0)      AS `uni_show_smt`,
+               IFNULL(SUM(`clk_smt`), 0)      AS `clk_smt`,
+               IFNULL(SUM(`uni_clk_smt`), 0)      AS `uni_clk_smt`,
+               IFNULL(SUM(`activate`), 0)      AS `activate`,
+               IFNULL(SUM(`evoke`), 0)      AS `evoke`,
+               IFNULL(SUM(`login`), 0)      AS `login`,
+               IFNULL(SUM(`register`), 0)      AS `register`,
+               IFNULL(SUM(`payment`), 0)      AS `payment`,
+               IFNULL(SUM(`customer_acquisition`), 0)      AS `customer_acquisition`,
+               IFNULL(SUM(`next_stay`), 0)      AS `next_stay`,
+               IFNULL(SUM(`visits`), 0)      AS `visits`,
+               IFNULL(SUM(`authentication`), 0)      AS `authentication`,
+               IFNULL(SUM(`place_order`), 0)      AS `place_order`,
+               IFNULL(SUM(`finish_the_order`), 0)      AS `finish_the_order`,
+               IFNULL(SUM(`base_price`), 0)      AS `base_price`,
+               IFNULL(SUM(`win_price`), 0)      AS `win_price`,
+               1                                      AS `mark`
+        FROM web_report_mat
+        WHERE mark = #{mark}
+          AND time_hour &lt;= #{groupTime}
+        GROUP BY time_hour,
+                 channel_id,
+                 dsp_id,
+                 app_id,
+                 slot_id,
+                 dsp_slot_id,
+                 monitor_id,
+                 link_id
+    </select>
+    <select id="summaryReport" resultType="com.dezhong.adx.admin.controller.bean.res.report.SummaryReportRes">
+        SELECT wuc.channel_name, wud.dsp_name, wdl.link_name, wcm.monitor_name, stat.* FROM (
+            SELECT
+                <if test="req.dateType != null and req.dateType == 0">
+                    wrm.time_hour AS reportTime,
+                </if>
+                <if test="req.dateType != null and req.dateType == 1">
+                    LEFT(wrm.time_hour,8) AS reportTime,
+                </if>
+                <if test="req.dateType != null and req.dateType == 2">
+                    LEFT(wrm.time_hour,6) AS reportTime,
+                </if>
+                <if test="req.dateType != null and req.dateType == 3">
+                    LEFT(wrm.time_hour,4) AS reportTime,
+                </if>
+                 channel_id,
+                 dsp_id,
+                 app_id,
+                 slot_id,
+                 dsp_slot_id,
+                 monitor_id,
+                 link_id,
+                 IFNULL(SUM(`req_smt`), 0)              AS `req_smt`,
+                 IFNULL(SUM(`res_smt`), 0)              AS `res_smt`,
+                 IFNULL(SUM(`uni_win_smt`), 0)          AS `uni_win_smt`,
+                 IFNULL(SUM(`show_smt`), 0)             AS `show_smt`,
+                 IFNULL(SUM(`uni_show_smt`), 0)         AS `uni_show_smt`,
+                 IFNULL(SUM(`clk_smt`), 0)              AS `clk_smt`,
+                 IFNULL(SUM(`uni_clk_smt`), 0)          AS `uni_clk_smt`,
+                 IFNULL(SUM(`activate`), 0)             AS `activate`,
+                 IFNULL(SUM(`evoke`), 0)                AS `evoke`,
+                 IFNULL(SUM(`login`), 0)                AS `login`,
+                 IFNULL(SUM(`register`), 0)             AS `register`,
+                 IFNULL(SUM(`payment`), 0)              AS `payment`,
+                 IFNULL(SUM(`customer_acquisition`), 0) AS `customer_acquisition`,
+                 IFNULL(SUM(`next_stay`), 0)            AS `next_stay`,
+                 IFNULL(SUM(`visits`), 0)               AS `visits`,
+                 IFNULL(SUM(`authentication`), 0)       AS `authentication`,
+                 IFNULL(SUM(`place_order`), 0)          AS `place_order`,
+                 IFNULL(SUM(`finish_the_order`), 0)     AS `finish_the_order`,
+                 IFNULL( ROUND( SUM( `base_price` ) / 10000000, 2 ), 0 ) AS `base_price`,
+                 IFNULL(SUM(`win_price`), 0)            AS `win_price`,
+                 IFNULL( ROUND( SUM( uni_clk_smt )/ SUM( uni_show_smt )* 100, 2 ), 0 ) AS clickRate
+          FROM web_report_mat AS wrm
+          WHERE time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+          <if test="req.dspId != null">
+              and wrm.dsp_id=#{req.dspId}
+          </if>
+          <if test="req.channelId != null">
+              and wrm.channel_id=#{req.channelId}
+          </if>
+          <if test="req.monitorId != null">
+              and wrm.monitor_id=#{req.monitorId}
+          </if>
+          <if test="req.linkId != null">
+              and wrm.link_id=#{req.linkId}
+          </if>
+          GROUP BY
+            channel_id,
+            dsp_id,
+            monitor_id,
+            link_id
+          <if test="req.dateType != null and req.dateType == 0">
+              ,wrm.time_hour
+          </if>
+          <if test="req.dateType != null and req.dateType == 1">
+              ,LEFT(wrm.time_hour,8)
+          </if>
+          <if test="req.dateType != null and req.dateType == 2">
+              ,LEFT(wrm.time_hour,6)
+          </if>
+          <if test="req.dateType != null and req.dateType == 3">
+              ,LEFT(wrm.time_hour,4)
+          </if>
+        ) AS stat
+        INNER JOIN web_user_channel AS wuc USING (channel_id)
+        INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        INNER JOIN web_dsp_link AS wdl USING (link_id)
+        INNER JOIN web_channel_monitor AS wcm USING (monitor_id)
+    </select>
+
+</mapper>
+

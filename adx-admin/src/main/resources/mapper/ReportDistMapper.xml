@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ReportDistMapper">
+    <select id="getCpdReportList" resultType="com.dezhong.adx.admin.controller.bean.res.report.GetCpdReportRes">
+        SELECT
+        wud.dsp_name AS dspName,
+        wsi.slot_name AS slotName,
+        wuc.channel_name AS channelName,
+        wsd.dsp_slot_name AS dspSlotName,
+        stat.*
+        FROM
+        (
+        SELECT
+        dsp_slot_id AS dspSlotId,
+        slot_id AS slotId,
+        dsp_id AS dspId,
+        channel_id AS channelId,
+        <if test="req.isTime != null and req.isTime == 1">
+            LEFT(time_hour,10) AS timeHour,
+        </if>
+        <if test="req.isTime != null and req.isTime == 2">
+            LEFT(time_hour,8) AS timeHour,
+        </if>
+        <if test="req.isTime != null and req.isTime == 3">
+            LEFT(time_hour,6) AS timeHour,
+        </if>
+        <if test="req.isTime != null and req.isTime == 4">
+            LEFT(time_hour,4) AS timeHour,
+        </if>
+        IFNULL( SUM( wrd.uni_show_smt ), 0 ) AS uniShowSmt,
+        IFNULL( SUM( wrd.uni_ads_smt ), 0 ) AS uniAdsSmt,
+        IFNULL( SUM( wrd.uni_ade_smt ), 0 ) AS uniAdeSmt,
+        IFNULL( SUM( wrd.uni_aie_smt ), 0 ) AS uniAieSmt,
+        IFNULL( SUM( wrd.cpc_req_smt ), 0 ) AS cpcReqSmt,
+        IFNULL( SUM( wrd.app_req_smt ), 0 ) AS appReqSmt,
+        IFNULL( ROUND( SUM( wrd.base_price ) / 10000000, 2 ), 0 ) AS basePrice,
+        IFNULL( ROUND( SUM( wrd.base_price ) / 10000000 / SUM( wrd.uni_ade_smt ), 2 ), 0 ) AS receivePrice,
+        IFNULL( ROUND( SUM( wrd.real_bid_price ) / 10000000, 2 ), 0 ) AS realBidPrice,
+        IFNULL( ROUND( SUM( wrd.real_bid_price ) / 10000000 / SUM( wrd.uni_ade_smt ), 2 ), 0 ) AS knotPrice
+        FROM
+        web_report_dist AS wrd
+        <where>
+            <if test="req.slotId != null and req.slotId != ''">
+                slot_id = #{req.slotId}
+            </if>
+            <if test="req.channelId != null and req.channelId != ''">
+                AND channel_id = #{req.channelId}
+            </if>
+            <if test="req.dspId != null and req.dspId != ''">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null and req.dspSlotId != ''">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.start != null and req.start != '' and req.finish != null and req.finish != ''">
+                AND time_hour BETWEEN CONCAT(#{req.start}, '00') AND CONCAT(#{req.finish}, '23')
+            </if>
+        </where>
+        GROUP BY
+        slot_id,
+        dsp_id,
+        channel_id
+        <if test="req.isTime != null and req.isTime == 1">
+            ,LEFT(time_hour,10)
+        </if>
+        <if test="req.isTime != null and req.isTime == 2">
+            ,LEFT(time_hour,8)
+        </if>
+        <if test="req.isTime != null and req.isTime == 3">
+            ,LEFT(time_hour,6)
+        </if>
+        <if test="req.isTime != null and req.isTime == 4">
+            ,LEFT(time_hour,4)
+        </if>
+        ) AS stat
+        INNER JOIN web_slot_info AS wsi ON stat.slotId = wsi.slot_id
+        <if test="req.slotTypeId != null and req.slotTypeId != ''">
+            AND wsi.slot_type_id = #{req.slotTypeId}
+        </if>
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dspSlotId = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        )
+        INNER JOIN web_user_dsp AS wud ON stat.dspId = wud.dsp_id
+        INNER JOIN web_user_channel AS wuc ON stat.channelId = wuc.channel_id
+    </select>
+
+    <select id="getCpdDetailReportList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetCpdDetailReportRes">
+        SELECT
+        wud.dsp_name AS dspName,
+        wsi.slot_name AS slotName,
+        wuc.channel_name AS channelName,
+        wsd.dsp_slot_code AS dspSlotCode,
+        wsd.dsp_slot_name AS dspSlotName,
+        stat.*
+        FROM
+        (
+        SELECT
+        slot_id AS slotId,
+        dsp_id AS dspId,
+        channel_id AS channelId,
+        dsp_slot_id AS dspSlotId,
+        <if test="req.isTime != null and req.isTime == 1">
+            LEFT(time_hour,10) AS timeHour,
+        </if>
+        <if test="req.isTime != null and req.isTime == 2">
+            LEFT(time_hour,8) AS timeHour,
+        </if>
+        <if test="req.isTime != null and req.isTime == 3">
+            LEFT(time_hour,6) AS timeHour,
+        </if>
+        <if test="req.isTime != null and req.isTime == 4">
+            LEFT(time_hour,4) AS timeHour,
+        </if>
+        IFNULL( SUM( wrd.app_req_smt ), 0 ) AS appReqSmt,
+        IFNULL( SUM( wrd.cpc_req_smt ), 0 ) AS cpcReqSmt,
+        IFNULL( SUM( wrd.uni_show_smt ), 0 ) AS uniShowSmt,
+        IFNULL( SUM( wrd.uni_ads_smt ), 0 ) AS uniAdsSmt,
+        IFNULL( SUM( wrd.uni_ade_smt ), 0 ) AS uniAdeSmt,
+        IFNULL( SUM( wrd.uni_aie_smt ), 0 ) AS uniAieSmt,
+        IFNULL( ROUND( SUM( wrd.base_price ) / 10000000, 2 ), 0 ) AS basePrice,
+        IFNULL( ROUND( SUM( wrd.base_price ) / 10000000 / SUM( wrd.uni_ade_smt ), 2 ), 0 ) AS receivePrice,
+        IFNULL( ROUND( SUM( wrd.real_bid_price ) / 10000000, 2 ), 0 ) AS realBidPrice,
+        IFNULL( ROUND( SUM( wrd.real_bid_price ) / 10000000 / SUM( wrd.uni_ade_smt ), 2 ), 0 ) AS knotPrice
+        FROM
+        web_report_dist AS wrd
+        <where>
+            <if test="req.slotId != null and req.slotId != ''">
+                AND slot_id = #{req.slotId}
+            </if>
+            <if test="req.channelId != null and req.channelId != ''">
+                AND channel_id = #{req.channelId}
+            </if>
+            <if test="req.dspId != null and req.dspId != ''">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.start != null and req.start != '' and req.finish != null and req.finish != ''">
+                AND time_hour BETWEEN CONCAT(#{req.start}, '00') AND CONCAT(#{req.finish}, '23')
+            </if>
+        </where>
+        GROUP BY
+        dsp_slot_id
+        <if test="req.isTime != null and req.isTime == 1">
+            ,LEFT(time_hour,10)
+        </if>
+        <if test="req.isTime != null and req.isTime == 2">
+            ,LEFT(time_hour,8)
+        </if>
+        <if test="req.isTime != null and req.isTime == 3">
+            ,LEFT(time_hour,6)
+        </if>
+        <if test="req.isTime != null and req.isTime == 4">
+            ,LEFT(time_hour,4)
+        </if>
+        ) AS stat
+        INNER JOIN web_slot_info AS wsi ON stat.slotId = wsi.slot_id
+        <if test="req.slotTypeId != null and req.slotTypeId != ''">
+            AND wsi.slot_type_id = #{req.slotTypeId}
+        </if>
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dspSlotId = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        )
+        INNER JOIN web_user_dsp AS wud ON stat.dspId = wud.dsp_id
+        INNER JOIN web_user_channel AS wuc ON stat.channelId = wuc.channel_id
+    </select>
+
+
+    <select id="getMediaDspReportList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetReportChannelRes">
+        SELECT
+        <if test="req.isTime == null or req.isTime == ''">
+            LEFT(report_date, 8) AS reportDate,
+        </if>
+        <if test="req.isTime != null and req.isTime == 1">
+            LEFT(report_date, 6) AS reportDate,
+        </if>
+        <if test="req.isTime != null and req.isTime == 2">
+            LEFT(report_date, 4) AS reportDate,
+        </if>
+        wsi.slot_name AS slotName,
+        wrc.slot_id AS slotId,
+        wrc.show_smt AS showSmt,
+        wrc.clk_smt AS clkSmt,
+        IFNULL( ROUND( SUM( wrc.income ) / 10000000, 2 ), 0 ) AS income,
+        IFNULL( ROUND( SUM( wrc.income ) / 10000000 / SUM( wrc.clk_smt ), 2 ), 0 ) AS downPrice
+        FROM web_report_channel AS wrc
+        INNER JOIN web_slot_info wsi ON(wrc.slot_id = wsi.slot_id)
+        <where>
+            <if test="req.budget != null">
+                CONCAT(wsi.budget) LIKE CONCAT('%',#{req.budget},'%')
+            </if>
+
+            <if test="req.channelId != null">
+                AND wrc.channel_id = #{req.channelId}
+            </if>
+            <if test="req.slotId != null">
+                AND wrc.slot_id = #{req.slotId}
+            </if>
+            <if test="req.start != null and req.start != '' and req.finish != null and req.finish != ''">
+                AND wrc.report_date BETWEEN #{req.start} AND #{req.finish}
+            </if>
+        </where>
+        GROUP BY
+        wsi.slot_name,
+        wrc.slot_id,
+        wrc.show_smt,
+        wrc.down_smt
+        <if test="req.isTime == null or req.isTime == ''">
+            ,report_date
+        </if>
+        <if test="req.isTime != null and req.isTime == 1">
+            ,LEFT(report_date, 6)
+        </if>
+        <if test="req.isTime != null and req.isTime == 2">
+            ,LEFT(report_date, 4)
+        </if>
+    </select>
+
+    <select id="getDistList" resultType="com.dezhong.adx.admin.controller.bean.res.report.DistMergeRes">
+        SELECT
+        LEFT(time_hour,8) AS timeHour,
+        app_id AS appId,
+        slot_id AS slotId,
+        dsp_slot_id AS dspSlotId,
+        channel_id AS channelId,
+        dsp_id AS dspId,
+        IFNULL(SUM(uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(uni_ads_smt), 0) AS uniAdsSmt,
+        IFNULL(SUM(uni_ais_smt), 0) AS uniAisSmt,
+        IFNULL(SUM(uni_ade_smt), 0) AS uniAdeSmt,
+        IFNULL(SUM(base_price), 0) AS basePrice,
+        IFNULL(SUM(real_bid_price), 0) AS realBidPrice
+        FROM web_report_dist
+        <where>
+            <if test="timeHour != null">
+                LEFT(time_hour,8) = #{timeHour}
+            </if>
+        </where>
+        GROUP BY
+        LEFT(time_hour,8),
+        app_id,
+        slot_id,
+        dsp_slot_id,
+        channel_id,
+        dsp_id
+    </select>
+    <select id="groupReportDist" resultType="com.dezhong.adx.admin.dao.entity.ReportDist">
+        SELECT `time_hour`                      AS timeHour,
+               `channel_id`                     AS channelId,
+               `dsp_id`                         AS dspId,
+               `app_id`                         AS appId,
+               `slot_id`                        AS slotId,
+               `dsp_slot_id`                    AS dspSlotId,
+               IFNULL(SUM(`cpc_req_smt`), 0)    AS cpcReqSmt,
+               IFNULL(SUM(`cpc_res_smt`), 0)    AS cpcResSmt,
+               IFNULL(SUM(`app_req_smt`), 0)    AS appReqSmt,
+               IFNULL(SUM(`app_res_smt`), 0)    AS appResSmt,
+               IFNULL(SUM(`req_duration`), 0)   AS reqDuration,
+               IFNULL(SUM(`show_smt`), 0)       AS showSmt,
+               IFNULL(SUM(`uni_show_smt`), 0)   AS uniShowSmt,
+               IFNULL(SUM(`ads_smt`), 0)        AS adsSmt,
+               IFNULL(SUM(`uni_ads_smt`), 0)    AS uniAdsSmt,
+               IFNULL(SUM(`ade_smt`), 0)        AS adeSmt,
+               IFNULL(SUM(`uni_ade_smt`), 0)    AS uniAdeSmt,
+               IFNULL(SUM(`ais_smt`), 0)        AS aisSmt,
+               IFNULL(SUM(`uni_ais_smt`), 0)    AS uniAisSmt,
+               IFNULL(SUM(`aie_smt`), 0)        AS aieSmt,
+               IFNULL(SUM(`uni_aie_smt`), 0)    AS uniAieSmt,
+               IFNULL(SUM(`base_price`), 0)     AS basePrice,
+               IFNULL(SUM(`real_bid_price`), 0) AS realBidPrice,
+               1                                AS mark
+        FROM web_report_dist
+        WHERE mark = #{mark}
+          AND time_hour &lt;= #{groupTime}
+        GROUP BY time_hour,
+                 channel_id,
+                 dsp_id,
+                 app_id,
+                 slot_id,
+                 dsp_slot_id
+    </select>
+    <select id="groupReportDistMinute" resultType="com.dezhong.adx.admin.dao.entity.ReportDist">
+        SELECT `time_hour`                      AS timeHour,
+               `channel_id`                     AS channelId,
+               `dsp_id`                         AS dspId,
+               `app_id`                         AS appId,
+               `slot_id`                        AS slotId,
+               `dsp_slot_id`                    AS dspSlotId,
+               IFNULL(SUM(`cpc_req_smt`), 0)    AS cpcReqSmt,
+               IFNULL(SUM(`cpc_res_smt`), 0)    AS cpcResSmt,
+               IFNULL(SUM(`app_req_smt`), 0)    AS appReqSmt,
+               IFNULL(SUM(`app_res_smt`), 0)    AS appResSmt,
+               IFNULL(SUM(`req_duration`), 0)   AS reqDuration,
+               IFNULL(SUM(`show_smt`), 0)       AS showSmt,
+               IFNULL(SUM(`uni_show_smt`), 0)   AS uniShowSmt,
+               IFNULL(SUM(`ads_smt`), 0)        AS adsSmt,
+               IFNULL(SUM(`uni_ads_smt`), 0)    AS uniAdsSmt,
+               IFNULL(SUM(`ade_smt`), 0)        AS adeSmt,
+               IFNULL(SUM(`uni_ade_smt`), 0)    AS uniAdeSmt,
+               IFNULL(SUM(`ais_smt`), 0)        AS aisSmt,
+               IFNULL(SUM(`uni_ais_smt`), 0)    AS uniAisSmt,
+               IFNULL(SUM(`aie_smt`), 0)        AS aieSmt,
+               IFNULL(SUM(`uni_aie_smt`), 0)    AS uniAieSmt,
+               IFNULL(SUM(`base_price`), 0)     AS basePrice,
+               IFNULL(SUM(`real_bid_price`), 0) AS realBidPrice,
+               0                                AS mark
+        FROM web_report_dist
+        WHERE mark = #{mark}
+          AND time_hour = #{groupTime}
+        GROUP BY slot_id,
+                 dsp_slot_id
+    </select>
+</mapper>

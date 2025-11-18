@@ -1,0 +1,54 @@
+package com.dezhong.adx.rtb.manager.youxuan.enums;
+
+import com.dezhong.adx.rtb.constant.enums.CarrierTypeEnum;
+import lombok.Getter;
+
+/**
+ * @author Szl
+ * @date 2021/11/25 20:45
+ */
+@Getter
+public enum YouXuanCarrierTypeReqEnum {
+    //定义 枚举  为
+    CARRIER_CHINA_MOBILE(1, "mobile"),
+    //定义 枚举  为
+    CARRIER_CHINA_UNICOM(3, "unicom"),
+    //定义 枚举  为
+    CARRIER_CHINA_TELECOM(2, "telecom"),
+    ;
+
+    /**
+     * 定义编号
+     */
+    private final Integer key;
+    /**
+     * 定义描述
+     */
+    private final String desc;
+
+    /**
+     * 重写枚举方法
+     */
+    YouXuanCarrierTypeReqEnum(Integer key, String desc) {
+        this.key = key;
+        this.desc = desc;
+    }
+
+    /**
+     * 调用 match 传参 全局  CarrierTypeEnum
+     */
+    public static String match(CarrierTypeEnum carrier) {
+        //循环
+        switch (carrier) {
+            //如果是 UNICOM 就返回 联通
+            case UNICOM:
+                return CARRIER_CHINA_UNICOM.getDesc();
+            //如果是 TELECOM 就返回 电信
+            case TELECOM:
+                return CARRIER_CHINA_TELECOM.getDesc();
+            //默认返回 未知
+            default:
+                return CARRIER_CHINA_MOBILE.getDesc();
+        }
+    }
+}

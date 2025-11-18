@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ChannelMonitorMapper">
+    <resultMap id="BaseResultMap" type="com.dezhong.adx.admin.dao.entity.ChannelMonitor">
+        <id column="monitor_id" jdbcType="INTEGER" property="monitorId"/>
+        <result column="channel_id" jdbcType="INTEGER" property="channelId"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+        <result column="monitor_name" jdbcType="VARCHAR" property="monitorName"/>
+        <result column="show_url" jdbcType="VARCHAR" property="showUrl"/>
+        <result column="clk_url" jdbcType="VARCHAR" property="clkUrl"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+    <select id="getMonitorList" resultType="com.dezhong.adx.admin.controller.bean.res.link.GetMonitorRes">
+        SELECT
+            wcm.*,
+            wdl.link_platform,
+            wdl.link_name,
+            wdl.link_id,
+            wuc.channel_name,
+            wud.dsp_id,
+            wud.dsp_name
+        FROM
+            web_channel_monitor AS wcm
+            INNER JOIN web_dsp_link AS wdl USING (link_id)
+            INNER JOIN web_user_channel AS wuc USING (channel_id)
+            INNER JOIN web_user_dsp AS wud ON wcm.dsp_id = wud.dsp_id
+        <where>
+            <if test="req.monitorId != null">
+                AND wcm.monitor_id = #{req.monitorId}
+            </if>
+            <if test="req.channelId != null">
+                AND wcm.channel_id = #{req.channelId}
+            </if>
+            AND wcm.is_delete = 0
+        </where>
+    </select>
+</mapper>

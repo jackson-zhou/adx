@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.LogErrAdWidthHighMapper">
+    <select id="getTotalByDateTime" resultType="java.lang.Long">
+        select sum(batch_rows) as totalRecords from (
+        select batch_rows from log_err_ad_width_high where time_key_res between #{beginTime} and #{endTime} group by batch_num
+        ) as totalResult
+    </select>
+
+    <select id="getSlotTotal" resultType="com.dezhong.adx.admin.bean.LogErrAdWidthHighSlotTotal">
+        SELECT
+            leawh.slot_id,
+            leawh.slotTotal,
+            leawh.err_type,
+            clkdata.clkSmt,
+            wsi.slot_name,
+            wuc.channel_name
+        FROM
+        ( SELECT channel_id,slot_id,err_type, count(1) AS slotTotal FROM log_err_ad_width_high WHERE slot_id > 0 AND time_key_res BETWEEN #{beginTime} and #{endTime} GROUP BY slot_id,err_type ) AS leawh
+        INNER JOIN (SELECT slot_id, sum( uni_clk_smt ) AS clkSmt FROM web_report_mat WHERE time_hour BETWEEN LEFT(${beginTime}, 10 ) AND LEFT( ${endTime}, 10 ) GROUP BY slot_id) AS clkdata ON clkdata.slot_id = leawh.slot_id
+        LEFT JOIN web_slot_info wsi ON leawh.slot_id = wsi.slot_id
+        LEFT JOIN web_user_channel wuc ON wuc.channel_id = leawh.channel_id
+        where clkdata.clkSmt != 0
+    </select>
+    <select id="getErrAdWhById" resultType="com.dezhong.adx.admin.bean.LogErrAdWidthHighSlotTotal">
+        SELECT err_type, count(1) AS slotTotal  FROM log_err_ad_width_high WHERE slot_id > 0 AND time_key_res BETWEEN CONCAT(#{req.date},'000000') and CONCAT(#{req.date},'235959')
+        <if test="req.slotId != null">
+            AND slot_id = #{req.slotId}
+        </if>
+        <if test="req.dspSlotId != null">
+            AND dsp_slot_id = #{req.dspSlotId}
+        </if>
+        GROUP BY err_type
+        <if test="req.slotId != null">
+            ,slot_id
+        </if>
+        <if test="req.dspSlotId != null">
+            ,dsp_slot_id
+        </if>
+    </select>
+</mapper>

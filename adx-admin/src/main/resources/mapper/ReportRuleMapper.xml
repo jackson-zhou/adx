@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ReportRuleMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.ReportRule" id="ReportRuleMap">
+        <result property="timeHour" column="time_hour" jdbcType="INTEGER"/>
+        <result property="reqSum" column="req_sum" jdbcType="INTEGER"/>
+        <result property="channelId" column="channel_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="deviceStartSec" column="device_start_sec" jdbcType="INTEGER"/>
+        <result property="deviceNameMd5" column="device_name_md5" jdbcType="INTEGER"/>
+        <result property="hardwareMachine" column="hardware_machine" jdbcType="INTEGER"/>
+        <result property="physicalMemoryByte" column="physical_memory_byte" jdbcType="INTEGER"/>
+        <result property="harddiskSizeByte" column="harddisk_size_byte" jdbcType="INTEGER"/>
+        <result property="systemUpdateSec" column="system_update_sec" jdbcType="INTEGER"/>
+        <result property="hardwareModel" column="hardware_model" jdbcType="INTEGER"/>
+        <result property="country" column="country" jdbcType="INTEGER"/>
+        <result property="language" column="language" jdbcType="INTEGER"/>
+        <result property="timeZone" column="time_zone" jdbcType="INTEGER"/>
+        <result property="mark" column="mark" jdbcType="INTEGER"/>
+    </resultMap>
+    <select id="getRuleList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetReportRuleListRes">
+        SELECT
+        wuc.channel_name AS channelName,
+        wsi.slot_name AS slotName,
+        wud.dsp_name AS dspName,
+        wsd.dsp_slot_name AS dspSlotName,
+        temp.*
+        FROM
+        (
+        SELECT
+        <if test="req.showType != null and req.showType == 1">
+            wrr.time_hour AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 2">
+            LEFT(wrr.time_hour, 8) AS timeHour,
+        </if>
+        wrr.channel_id AS channelId,
+        wrr.dsp_id AS dspId,
+        wrr.slot_id AS slotId,
+        wrr.dsp_slot_id AS dspSlotId,
+        ROUND( SUM( wrr.device_start_sec ) / SUM( wrr.req_sum ) * 100, 2 ) AS deviceStartSec,
+        ROUND( SUM( wrr.device_name_md5 ) / SUM( wrr.req_sum ) * 100, 2 ) AS deviceNameMd5,
+        ROUND( SUM( wrr.hardware_machine ) / SUM( wrr.req_sum ) * 100, 2 ) AS hardwareMachine,
+        ROUND( SUM( wrr.physical_memory_byte ) / SUM( wrr.req_sum ) * 100, 2 ) AS physicalMemoryByte,
+        ROUND( SUM( wrr.harddisk_size_byte ) / SUM( wrr.req_sum ) * 100, 2 ) AS harddiskSizeByte,
+        ROUND( SUM( wrr.system_update_sec ) / SUM( wrr.req_sum ) * 100, 2 ) AS systemUpdateSec,
+        ROUND( SUM( wrr.hardware_model ) / SUM( wrr.req_sum ) * 100, 2 ) AS hardwareModel,
+        ROUND( SUM( wrr.country ) / SUM( wrr.req_sum ) * 100, 2 ) AS country,
+        ROUND( SUM( wrr.`language` ) / SUM( wrr.req_sum ) * 100, 2 ) AS `language`,
+        ROUND( SUM( wrr.time_zone ) / SUM( wrr.req_sum ) * 100, 2 ) AS timeZone,
+        ROUND( SUM( wrr.mango_idfv ) / SUM( wrr.req_sum ) * 100, 2 ) AS mangoIdfv,
+        ROUND( SUM( wrr.mango_cpu_num ) / SUM( wrr.req_sum ) * 100, 2 ) AS mangoCpuNum
+        FROM
+        `web_report_rule` AS wrr
+        <where>
+            <if test="req.showType != null and req.showType == 1">
+                wrr.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.showType != null and req.showType == 2">
+                LEFT(wrr.time_hour, 8) BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+
+            <if test="req.channelId != null">
+                AND wrr.channel_id = #{req.channelId}
+            </if>
+            <if test="req.slotId != null">
+                AND wrr.slot_id = #{req.slotId}
+            </if>
+            <if test="req.dspId != null">
+                AND wrr.dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND wrr.dsp_slot_id = #{req.dspSlotId}
+            </if>
+        </where>
+        GROUP BY
+        dspSlotId,
+        slotId,
+        channel_id,
+        slot_id
+        <if test="req.showType != null and req.showType == 1">
+            ,timeHour
+        </if>
+        <if test="req.showType != null and req.showType == 2">
+            ,LEFT(timeHour, 8)
+        </if>
+        ) AS temp
+        INNER JOIN web_user_channel AS wuc ON (temp.channelId = wuc.channel_id)
+        INNER JOIN web_slot_info AS wsi ON (temp.slotId = wsi.slot_id)
+        INNER JOIN web_user_dsp AS wud ON (temp.dspId = wud.dsp_id)
+        INNER JOIN web_slot_dsp AS wsd ON (temp.dspSlotId = wsd.dsp_slot_id)
+    </select>
+    <select id="groupReportRule" resultType="com.dezhong.adx.admin.dao.entity.ReportRule">
+        SELECT time_hour                            AS timeHour,
+               channel_id                           AS channelId,
+               dsp_id                               AS dspId,
+               slot_id                              AS slotId,
+               dsp_slot_id                          AS dspSlotId,
+               IFNULL(SUM(device_start_sec), 0)     AS deviceStartSec,
+               IFNULL(SUM(device_name_md5), 0)      AS deviceNameMd5,
+               IFNULL(SUM(hardware_machine), 0)     AS hardwareMachine,
+               IFNULL(SUM(physical_memory_byte), 0) AS physicalMemoryByte,
+               IFNULL(SUM(harddisk_size_byte), 0)   AS harddiskSizeByte,
+               IFNULL(SUM(system_update_sec), 0)    AS systemUpdateSec,
+               IFNULL(SUM(hardware_model), 0)       AS hardwareModel,
+               IFNULL(SUM(country), 0)              AS country,
+               IFNULL(SUM(`language`), 0)           AS `language`,
+               IFNULL(SUM(time_zone), 0)            AS timeZone,
+               IFNULL(SUM(req_sum), 0)              AS reqSum,
+               IFNULL(SUM(mango_idfv), 0)           AS mangoIdfv,
+               IFNULL(SUM(mango_cpu_num), 0)        AS mangoCpuNum,
+               1                                    AS `mark`
+
+        FROM web_report_rule
+        WHERE mark = #{mark}
+          AND time_hour &lt;= #{groupTime}
+        GROUP BY dspId,
+                 dspSlotId,
+                 channelId,
+                 slotId,
+                 timeHour
+    </select>
+
+    <select id="groupReportRuleAll" resultType="com.dezhong.adx.admin.dao.entity.ReportRule">
+        SELECT time_hour                            AS timeHour,
+               channel_id                           AS channelId,
+               dsp_id                               AS dspId,
+               slot_id                              AS slotId,
+               dsp_slot_id                          AS dspSlotId,
+               IFNULL(SUM(device_start_sec), 0)     AS deviceStartSec,
+               IFNULL(SUM(device_name_md5), 0)      AS deviceNameMd5,
+               IFNULL(SUM(hardware_machine), 0)     AS hardwareMachine,
+               IFNULL(SUM(physical_memory_byte), 0) AS physicalMemoryByte,
+               IFNULL(SUM(harddisk_size_byte), 0)   AS harddiskSizeByte,
+               IFNULL(SUM(system_update_sec), 0)    AS systemUpdateSec,
+               IFNULL(SUM(hardware_model), 0)       AS hardwareModel,
+               IFNULL(SUM(country), 0)              AS country,
+               IFNULL(SUM(`language`), 0)           AS `language`,
+               IFNULL(SUM(time_zone), 0)            AS timeZone,
+               IFNULL(SUM(req_sum), 0)              AS reqSum,
+               IFNULL(SUM(mango_idfv), 0)           AS mangoIdfv,
+               IFNULL(SUM(mango_cpu_num), 0)        AS mangoCpuNum,
+               2                                    AS `mark`
+
+        FROM web_report_rule
+        WHERE mark = #{mark}
+          AND time_hour &lt;= #{groupTime}
+        GROUP BY dspId,
+                 dspSlotId,
+                 channelId,
+                 slotId,
+                 timeHour
+    </select>
+
+</mapper>
+

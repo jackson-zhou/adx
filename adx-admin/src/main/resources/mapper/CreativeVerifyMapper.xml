@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.CreativeVerifyMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.CreativeVerify" id="CreativeVerifyMap">
+        <result property="verifyId" column="verify_id" jdbcType="INTEGER"/>
+        <result property="creativeId" column="creative_id" jdbcType="INTEGER"/>
+        <result property="channelId" column="channel_id" jdbcType="INTEGER"/>
+        <result property="channelVerifyStatus" column="channel_verify_status" jdbcType="INTEGER"/>
+        <result property="verifyMsg" column="verify_msg" jdbcType="VARCHAR"/>
+        <result property="verifyTime" column="verify_time" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="VARCHAR"/>
+        <result property="lastUpdateTime" column="last_update_time" jdbcType="VARCHAR"/>
+    </resultMap>
+    <select id="getSlotVerfyStatusList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.slot.SlotVerfyStatusListRes">
+        SELECT wuc.channel_id            AS channelId,
+        wuc.channel_name          AS channelName,
+        wcv.channel_verify_status AS channelVerifyStatus,
+        wcv.verify_msg            AS verifyMsg,
+        wcv.last_update_time      AS lastUpdateTime
+        FROM web_creative_verify AS wcv
+        INNER JOIN web_user_channel AS wuc ON (wcv.channel_id = wuc.channel_id)
+        <where>
+            <if test="req.creativeId != null">
+                wcv.creative_id = #{req.creativeId}
+            </if>
+        </where>
+    </select>
+
+    <select id="notVerifyCreative" resultType="com.dezhong.adx.admin.bean.NotVerifyCreative">
+        SELECT verify_id,wcv.creative_id,channel_id,wce.* FROM web_creative_verify AS wcv
+                                                                       INNER JOIN web_creative_ext wce ON wcv.creative_id = wce.creative_id
+        WHERE wcv.channel_verify_status = 0
+    </select>
+    <select id="checkCertStatus" resultType="java.lang.Double">
+        SELECT SUM(channel_verify_status)/COUNT(1) FROM web_creative_verify WHERE creative_id = #{creativeId}
+    </select>
+
+
+</mapper>
+

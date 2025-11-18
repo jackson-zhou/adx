@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.SlotDspMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.SlotDsp" id="SlotDspMap">
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="slotTypeId" column="slot_type_id" jdbcType="INTEGER"/>
+        <result property="dspSlotName" column="dsp_slot_name" jdbcType="VARCHAR"/>
+        <result property="dspSlotCode" column="dsp_slot_code" jdbcType="VARCHAR"/>
+        <result property="dspSlotExt" column="dsp_slot_ext" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+
+    <!--    <resultMap id="slotFlowSet" type="com.dezhong.adx.admin.controller.bean.res.slot.GetSlotFlowList">-->
+    <!--        <result column="slotId" property="slotId"/>-->
+    <!--        <result column="flowSize" property="flowSize"/>-->
+    <!--        <result column="slotName" property="slotName"/>-->
+    <!--    </resultMap>-->
+    <resultMap id="dspSlotListMap" type="com.dezhong.adx.admin.controller.bean.res.slot.GetDspSlotInfoRes">
+        <id column="dspSlotId" property="dspSlotId"/>
+        <result column="dspSlotName" property="dspSlotName"/>
+        <result column="dspSlotCode" property="dspSlotCode"/>
+        <result column="dspName" property="dspName"/>
+        <result column="billingType" property="billingType"/>
+        <result column="dspSlotExt" property="dspSlotExt"/>
+        <result column="createTime" property="createTime"/>
+        <result column="isEnable" property="isEnable"/>
+        <result column="maxQps" property="maxQps"/>
+        <result column="settlementType" property="settlementType"/>
+        <result column="cpmPrice" property="cpmPrice"/>
+
+        <result column="budget" property="budget"/>
+        <result column="dspId" property="dspId"/>
+        <result column="slotTypeId" property="slotTypeId"/>
+        <result column="slotTypeName" property="slotTypeName"/>
+
+        <result column="dspFlowType" property="dspFlowType"/>
+        <result column="dspFlowSize" property="dspFlowSize"/>
+
+        <result column="appType" property="appType"/>
+
+        <collection property="slotFlowList" ofType="com.dezhong.adx.admin.controller.bean.res.slot.GetSlotFlowList"
+                    select="webSlotFlow" column="dspSlotId">
+            <result column="slotId" property="slotId"/>
+            <result column="flowSize" property="flowSize"/>
+            <result column="slotName" property="slotName"/>
+            <result column="deliveryStatus" property="deliveryStatus"/>
+        </collection>
+    </resultMap>
+
+
+    <select id="webSlotFlow" resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetSlotFlowList">
+        SELECT wsi.slot_id         AS slotId,
+               wsf.flow_size       AS flowSize,
+               wsi.slot_name       AS slotName,
+               wsf.delivery_status AS deliveryStatus
+        FROM web_slot_flow AS wsf
+                 LEFT JOIN web_slot_info AS wsi ON wsf.slot_id = wsi.slot_id
+        WHERE wsf.dsp_slot_id = #{dspSlotId}
+        ORDER BY wsf.delivery_status
+    </select>
+
+    <select id="getDspSlotList" resultMap="dspSlotListMap">
+        SELECT
+        wsd.dsp_slot_id AS dspSlotId,
+        wsd.dsp_slot_name AS dspSlotName,
+        wsd.dsp_slot_code AS dspSlotCode,
+        wud.dsp_name AS dspName,
+        wsd.billing_type AS billingType,
+        wsd.dsp_slot_ext AS dspSlotExt,
+        wsd.create_time AS createTime,
+        wsd.settlement_type AS settlementType,
+        wsd.cpm_price AS cpmPrice,
+        wsd.budget AS budget,
+        wsd.app_name AS appName,
+        wsd.app_bundle AS appBundle,
+        wsd.app_ver AS appVer,
+        wsi.slot_id AS slotId,
+        wsf.flow_size AS flowSize,
+        wsi.slot_name AS slotName,
+
+        wud.dsp_id AS dspId,
+        wsd.slot_type_id AS slotTypeId,
+        wst.slot_type_name AS slotTypeName,
+        wsd.is_enable AS isEnable,
+        wsd.max_qps AS maxQps,
+        wsd.flow_type AS dspFlowType,
+        wsd.flow_size AS dspFlowSize,
+        wsd.tag AS tag,
+        wsd.app_type AS appType
+        FROM
+        web_slot_dsp AS wsd
+        LEFT JOIN web_slot_flow AS wsf ON wsd.dsp_slot_id = wsf.dsp_slot_id
+        LEFT JOIN web_user_dsp AS wud ON wsd.dsp_id = wud.dsp_id
+        LEFT JOIN web_slot_info AS wsi ON wsf.slot_id = wsi.slot_id
+        LEFT JOIN web_slot_type AS wst ON wst.slot_type_id = wsd.slot_type_id
+
+        <where>
+            <if test="req.searchKey != null and req.searchKey != ''">
+                CONCAT(wsd.dsp_slot_code,wsd.dsp_slot_name) LIKE CONCAT('%',#{req.searchKey},'%')
+            </if>
+            <if test="req.dspId != null">
+                AND wsd.dsp_id = #{req.dspId}
+            </if>
+            <if test="req.slotTypeId != null">
+                AND wsd.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.settlementType != null">
+                AND wsd.settlement_type = #{req.settlementType}
+            </if>
+            <if test="req.appType != null">
+                AND wsd.app_type = #{req.appType}
+            </if>
+            <if test="req.isEnable != null">
+                AND wsd.is_enable = #{req.isEnable}
+            </if>
+            <if test="req.tag != null and req.tag != ''">
+                AND wsd.tag = #{req.tag}
+            </if>
+            <if test="req.subjectId != null and req.subjectId != ''">
+                AND wsd.subject_id = #{req.subjectId}
+            </if>
+        </where>
+
+        GROUP BY
+        wsd.dsp_slot_id
+    </select>
+
+
+    <resultMap id="slotFlowOneSet" type="com.dezhong.adx.admin.controller.bean.res.slot.GetSlotFlowList">
+        <result column="slotId" property="slotId"/>
+        <result column="flowSize" property="flowSize"/>
+        <result column="slotName" property="slotName"/>
+    </resultMap>
+    <resultMap id="dspSlotListOneMap" type="com.dezhong.adx.admin.controller.bean.res.slot.GetOneDspInfoRes">
+        <id column="dspSlotId" property="dspSlotId"/>
+        <result column="dspSlotName" property="dspSlotName"/>
+        <result column="dspSlotCode" property="dspSlotCode"/>
+        <result column="dspName" property="dspName"/>
+        <result column="billingType" property="billingType"/>
+        <result column="dspSlotExt" property="dspSlotExt"/>
+        <result column="createTime" property="createTime"/>
+        <result column="isEnable" property="isEnable"/>
+        <result column="maxQps" property="maxQps"/>
+        <result column="settlementType" property="settlementType"/>
+        <result column="cpmPrice" property="cpmPrice"/>
+        <result column="appName" property="appName"/>
+        <result column="appBundle" property="appBundle"/>
+        <result column="appVer" property="appVer"/>
+        <result column="budget" property="budget"/>
+        <result column="dspId" property="dspId"/>
+        <result column="slotTypeId" property="slotTypeId"/>
+        <result column="slotTypeName" property="slotTypeName"/>
+        <result column="routeAddress" property="routeAddress"/>
+        <result column="appType" property="appType"/>
+        <result column="dspFlowType" property="dspFlowType"/>
+        <result column="dspFlowSize" property="dspFlowSize"/>
+        <result column="tag" property="tag"/>
+        <result column="subjectId" property="subjectId"/>
+
+        <collection property="slotFlowList" resultMap="slotFlowOneSet"/>
+    </resultMap>
+    <select id="getOneDspInfo" resultMap="dspSlotListOneMap">
+        SELECT wsd.dsp_slot_id     AS dspSlotId,
+               wsd.dsp_slot_name   AS dspSlotName,
+               wsd.dsp_slot_code   AS dspSlotCode,
+               wud.dsp_name        AS dspName,
+               wsd.billing_type    AS billingType,
+               wsd.dsp_slot_ext    AS dspSlotExt,
+               wsd.create_time     AS createTime,
+               wsd.settlement_type AS settlementType,
+               wsd.app_name        AS appName,
+               wsd.app_bundle      AS appBundle,
+               wsd.app_ver         AS appVer,
+
+               wsd.cpm_price       AS cpmPrice,
+               wsd.budget          AS budget,
+
+               wsi.slot_id         AS slotId,
+               wsf.flow_size       AS flowSize,
+               wsi.slot_name       AS slotName,
+
+               wud.dsp_id          AS dspId,
+               wsd.slot_type_id    AS slotTypeId,
+               wst.slot_type_name  AS slotTypeName,
+
+               wsd.is_enable       AS isEnable,
+               wsd.max_qps         AS maxQps,
+               wsd.route_address   AS routeAddress,
+               wsd.flow_type       AS dspFlowType,
+               wsd.flow_size       AS dspFlowSize,
+               wsd.app_type        AS apptype,
+               wsd.tag             AS tag,
+               wsd.subject_id      AS subjectId
+        FROM web_slot_dsp AS wsd
+                 LEFT JOIN web_slot_flow AS wsf ON wsd.dsp_slot_id = wsf.dsp_slot_id
+                 LEFT JOIN web_user_dsp AS wud ON wsd.dsp_id = wud.dsp_id
+                 LEFT JOIN web_slot_info AS wsi ON wsf.slot_id = wsi.slot_id
+                 LEFT JOIN web_slot_type AS wst ON wst.slot_type_id = wsd.slot_type_id
+        WHERE wsd.dsp_slot_id = #{dspSlotId}
+    </select>
+
+    <select id="getCpdDspSlotName" resultType="com.dezhong.adx.admin.controller.bean.res.slot.SlotDspNameRes">
+
+        SELECT
+        dsp_slot_id AS dspSlotId,
+        dsp_slot_name AS dspSlotName,
+        dsp_slot_code AS dspSlotCode
+        FROM
+        web_slot_dsp
+        WHERE
+        dsp_id IN (
+        SELECT
+        dsp_id
+        FROM
+        web_user_dsp
+        WHERE dsp_type = 2
+        <if test="dspId != null and dspId != ''">
+            and dsp_id = #{dspId}
+        </if>
+        )
+    </select>
+    <select id="selectDspSlotTagList" resultType="java.lang.String">
+        select tag from web_slot_dsp where tag != ''
+        <if test="req.dspId != null">
+            and dsp_id = #{req.dspId}
+        </if>
+        <if test="req.dspSlotIds != null and req.dspSlotIds != ''">
+            and dsp_slot_id IN (${req.dspSlotIds})
+        </if>
+        group by tag
+    </select>
+    <select id="getDspSlotName" resultType="com.dezhong.adx.admin.dao.entity.SlotDsp">
+        SELECT
+            dsp_slot_id,
+            dsp_slot_name,
+            dsp_slot_code
+        FROM web_slot_dsp wsd
+        <where>
+            <if test="req.slotIsEnable">
+                wsd.is_enable = 0
+            </if>
+            <if test="req.dspId != null">
+                AND wsd.dsp_id = #{req.dspId}
+            </if>
+            <if test="req.appType != null">
+                AND wsd.app_type = #{req.appType}
+            </if>
+            <if test="req.slotTypeId != null">
+                AND wsd.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.searchKey != null">
+                AND CONCAT(wsd.dsp_slot_code,wsd.dsp_slot_name) LIKE CONCAT('%', #{req.searchKey}, '%')
+            </if>
+        </where>
+    </select>
+</mapper>

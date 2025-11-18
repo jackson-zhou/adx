@@ -1,44 +1,33 @@
 spring:
   application:
     name: adx-rtb
-  datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/adx?useUnicode=true&characterEncoding=utf-8&serverTimezone=UTC}
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:root}
-    driver-class-name: com.mysql.cj.jdbc.Driver
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:}
-  jackson:
-    time-zone: UTC
-  threads:
-    virtual:
-      enabled: true
-
-server:
-  port: 18080
-
+  profiles:
+    active: dev
+## Mybatis plus 配置
 mybatis-plus:
-  mapper-locations: classpath*:mapper/**/*.xml
-  configuration:
-    map-underscore-to-camel-case: true
-    default-enum-type-handler: org.apache.ibatis.type.EnumTypeHandler
+  typeAliasesPackage: com.dezhong.adx.rtb.mapper
+  mapper-locations: "classpath:mapper/*xml"
+  global-config:
+    db-config:
+      id-type: auto
+    mapper-registry-cache: true
 
-springdoc:
-  api-docs:
-    path: /api-docs
-  swagger-ui:
-    path: /swagger-ui
+## HTTP GZIP
+server:
+  compression:
+    enabled: true
+    mime-types: application/json
 
+## Spring boot 健康检查 Spring boot jvm prometheus 监控
 management:
   endpoints:
     web:
       exposure:
-        include: info,health,metrics,prometheus
-
-logging:
-  level:
-    com.adx.rtb: INFO
-
+        # "*"  代表所有监控路径出来。
+        include: "health,info,prometheus"
+#    jmx:
+#      exposure:
+#        include: "health,info"
+  metrics:
+    tags:
+      application: ${spring.application.name}

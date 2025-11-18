@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.rtb.dao.mapper.ReportMapper">
+
+
+    <insert id="addLogReport">
+        INSERT INTO `log_bid`(`time_key_req`, `time_key_res`, `time_hour_res`, `date_res`, `channel_id`, `dsp_id`, `slot_id`,
+                              `dsp_slot_id`, `app_id`, `app_name`, `app_bundle`, `app_ver`, `imp_id`, `bid_id`, `user_id`,
+                              `lat`, `lon`, `region`, `city`, `ua`, `rep_ip`,`ip`, `device_type`, `device_make`, `device_model`,
+                              `device_os`, `device_osv`, `device_osl`, `device_h`, `device_w`, `device_ppi`, `device_dip`,
+                              `carrier`, `connectiontype`, `orientation`, `device_did`, `device_didmd5`, `device_oaid`,
+                              `device_oaidmd5`, `device_dpid`, `device_dpidmd5`, `device_mac`, `device_macmd5`, `device_idfa`,
+                              `device_idfamd5`, `device_openudid`, `device_idfv`, `device_imsi`, `req_smt`, `res_smt`,
+                              `win_smt`, `uni_win_smt`, `show_smt`, `uni_show_smt`, `clk_smt`, `uni_clk_smt`, `close_smt`,
+                              `dpst_smt`, `dpsu_smt`, `dpfa_smt`, `ads_smt`, `ade_smt`, `ais_smt`, `aie_smt`, `vst_smt`,
+                              `ven_smt`, `vclk_smt`, `vcls_smt`, `vsk_smt`, `vmu_smt`, `vunm_smt`, `vpa_smt`, `vre_smt`,
+                              `vfu_smt`, `vunf_smt`, `vls_smt`, `vlf_smt`, `voq_smt`, `vha_smt`, `vtq_smt`,  `bid_price`,
+                              `base_price`, `real_bid_price`,`auction_price`,`win_price`,`bid_dsp_price`,`req_duration`,
+                              `ts`,`tss`,`sw`,`sh`,`dx`,`dy`,`ux`,`uy`,`pdx`,`pdy`,`pux`,`puy`,`extra_1`,`extra_2`,`extra_3`)
+        VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            #{item.timeKeyReq},#{item.timeKeyRes},LEFT(${item.timeKeyRes},10),LEFT(${item.timeKeyRes},8),#{item.channelId}, #{item.dspId}, #{item.slotId},
+            #{item.dspSlotId}, #{item.appId}, #{item.appName}, #{item.appBundle}, #{item.appVer}, #{item.impId}, #{item.bidId}, #{item.userId},
+            #{item.lat}, #{item.lon}, #{item.region}, #{item.city}, #{item.ua}, #{item.repIp},#{item.ip}, #{item.devicetype}, #{item.make}, #{item.model},
+            #{item.os}, #{item.osv}, #{item.osl,jdbcType=TINYINT}, #{item.h}, #{item.w}, #{item.ppi}, #{item.dip},
+            #{item.carrier}, #{item.connectiontype}, #{item.orientation}, #{item.did}, #{item.didmd5}, #{item.oaid},
+            #{item.oaidmd5}, #{item.dpid}, #{item.dpidmd5}, #{item.mac}, #{item.macmd5}, #{item.idfa},
+            #{item.idfamd5}, #{item.openudid}, #{item.idfv}, #{item.imsi}, #{item.reqSmt}, #{item.resSmt},
+            #{item.winSmt}, #{item.uniWinSmt}, #{item.impSmt}, #{item.uniImpSmt}, #{item.clkSmt}, #{item.uniClkSmt}, #{item.closeSmt},
+            #{item.dpstSmt}, #{item.dpsuSmt}, #{item.dpfaSmt}, #{item.adsSmt}, #{item.adeSmt}, #{item.aisSmt}, #{item.aieSmt}, #{item.vstSmt},
+            #{item.venSmt}, #{item.vclkSmt}, #{item.vclsSmt}, #{item.vskSmt}, #{item.vmuSmt}, #{item.vunmSmt}, #{item.vpaSmt}, #{item.vreSmt},
+            #{item.vfuSmt}, #{item.vunfSmt}, #{item.vlsSmt}, #{item.vlfSmt}, #{item.voqSmt}, #{item.vhaSmt}, #{item.vtqSmt},#{item.bidPrice},#{item.basePrice},
+            #{item.realBidPrice},#{item.auctionPrice},#{item.winPrice},#{item.bidDspPrice},#{item.reqDuration},
+            #{item.ts},#{item.tss},#{item.sw},#{item.sh},#{item.dx},#{item.dy},#{item.ux},#{item.uy},#{item.pdx},#{item.pdy},#{item.pux},#{item.puy},#{item.extra1}
+            ,#{item.appPkg},#{item.keyword})
+        </foreach>
+    </insert>
+
+    <insert id="addBaseReport">
+        INSERT INTO `web_report_mat_temp` (`time_hour`, `time_minute`,`channel_id`, `dsp_id`, `app_id`, `slot_id`, `dsp_slot_id`, `req_smt`, `res_smt`,
+        `win_smt`, `uni_win_smt`, `show_smt`, `uni_show_smt`, `clk_smt`, `uni_clk_smt`, `dp_smt`, `ads_smt`, `ade_smt`, `ais_smt`,`aie_smt`,
+        `bid_price`, `base_price`, `real_bid_price`,`auction_price`,`win_price`,`bid_dsp_price`,`req_duration`,`creative_id`,`timeout_number`,
+        `deeplink_number`,`dp_clk_smt`,`dau_req_smt`,`dau_dsp_slot_req_smt`,`dau_slot_req_smt`,`dau_conf_id`,`effective_res_smt`,`create_time`)
+        VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            LEFT(#{item.timeKeyRes},10), LEFT(#{item.timeKeyRes},12), #{item.channelId}, #{item.dspId}, #{item.appId},#{item.slotId},#{item.dspSlotId},#{item.reqSmt}, #{item.resSmt},
+            #{item.winSmt},#{item.uniWinSmt},#{item.impSmt},#{item.uniImpSmt},#{item.clkSmt},#{item.uniClkSmt},#{item.dpsuSmt},#{item.adsSmt},#{item.adeSmt},
+            #{item.aisSmt},#{item.aieSmt},#{item.bidPrice},#{item.basePrice},#{item.realBidPrice},#{item.auctionPrice},#{item.winPrice},#{item.bidDspPrice},#{item.reqDuration},#{item.creativeId},#{item.timeoutNumber},
+            #{item.deeplinkNumber},#{item.dpClkSmt},#{item.dauReqSmt},#{item.dauDspSlotReqSmt},#{item.dauSlotReqSmt},#{item.dauConfId},#{item.effectiveResSmt},#{createTime}
+            )
+        </foreach>
+    </insert>
+
+    <insert id="addUserInfo">
+        INSERT IGNORE INTO `log_user_info`( `date`, `source`, `app_id`, `os`, `make`, `model`, `userid`, `imei`, `imeimd5`,
+                                    `oaid`, `oaidmd5`, `idfa`, `idfamd5`, `ip`,`caid`,`caidmd5`, `device_start_sec`,
+                               `country`, `language`, `device_name_md5`, `physical_memory_byte`, `harddisk_size_byte`,
+                                           `system_update_sec`, `time_zone`, `caids`, `caid_vers`,`andorid_id`,`boot_mark`,`update_mark`)
+         VALUES
+        <foreach collection="data" item="item" index="index" separator=",">
+        (   #{date},#{item.source},#{item.appid},#{item.os},#{item.make},#{item.model},#{item.userId},#{item.imei},
+            #{item.imeiMd5},#{item.oaid},#{item.oaidMd5},#{item.idfa},#{item.idfaMd5}, #{item.ip},#{item.caid},#{item.caidMd5},
+            #{item.deviceStartSec}, #{item.country},#{item.language},#{item.deviceNameMd5},#{item.physicalMemoryByte},
+            #{item.harddiskSizeByte}, #{item.systemUpdateSec},#{item.timeZone},#{item.caids},#{item.caidVers},
+            #{item.andoridId},#{item.bootMark},#{item.updateMark}
+        )
+        </foreach>
+    </insert>
+    <insert id="addChannelRealResReport">
+        INSERT INTO `web_report_channel_slot` (`time_hour`, `time_minute`,`channel_id`, `slot_id`, `req_smt`, `res_smt`,
+        `win_smt`, `uni_win_smt`, `show_smt`, `uni_show_smt`, `clk_smt`, `uni_clk_smt`, `dp_smt`, `ads_smt`, `ade_smt`, `ais_smt`,`aie_smt`,
+        `bid_price`, `base_price`, `real_bid_price`,`auction_price`,`win_price`,`bid_dsp_price`,`req_duration`,`timeout_number`,`deeplink_number`,`dp_clk_smt`,`real_req`,`real_res`)
+        VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            LEFT(#{item.timeKeyRes},10), LEFT(#{item.timeKeyRes},12), #{item.channelId},#{item.slotId},
+            #{item.reqSmt}, #{item.resSmt},#{item.winSmt}, #{item.uniWinSmt}, #{item.impSmt}, #{item.uniImpSmt}, #{item.clkSmt}, #{item.uniClkSmt},
+            #{item.dpsuSmt}, #{item.adsSmt}, #{item.adeSmt}, #{item.aisSmt}, #{item.aieSmt},#{item.bidPrice},#{item.basePrice},#{item.realBidPrice},#{item.auctionPrice},
+            #{item.winPrice},#{item.bidDspPrice},#{item.reqDuration},#{item.timeoutNumber},#{item.deeplinkNumber},#{item.dpClkSmt},#{item.realReq},#{item.realRes}
+            )
+        </foreach>
+    </insert>
+    <insert id="addClkReport">
+        INSERT INTO `log_bid_clk`(`time_key_req`, `time_key_res`, `time_hour_res`, `date_res`, `channel_id`, `dsp_id`, `slot_id`,
+        `dsp_slot_id`, `app_id`, `app_name`, `app_bundle`, `app_ver`, `imp_id`, `bid_id`, `user_id`,
+        `lat`, `lon`, `region`, `city`, `ua`, `rep_ip`,`ip`, `device_type`, `device_make`, `device_model`,
+        `device_os`, `device_osv`, `device_osl`, `device_h`, `device_w`, `device_ppi`, `device_dip`,
+        `carrier`, `connectiontype`, `orientation`, `device_did`, `device_didmd5`, `device_oaid`,
+        `device_oaidmd5`, `device_dpid`, `device_dpidmd5`, `device_mac`, `device_macmd5`, `device_idfa`,
+        `device_idfamd5`, `device_openudid`, `device_idfv`, `device_imsi`,
+        `clk_smt`, `uni_clk_smt`, `ts`,`tss`,`sw`,`sh`,`dx`,`dy`,`ux`,`uy`,`pdx`,`pdy`,`pux`,`puy`,`extra_1`)
+        VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            #{item.timeKeyReq},#{item.timeKeyRes},LEFT(${item.timeKeyRes},10),LEFT(${item.timeKeyRes},8),#{item.channelId}, #{item.dspId}, #{item.slotId},
+            #{item.dspSlotId}, #{item.appId}, #{item.appName}, #{item.appBundle}, #{item.appVer}, #{item.impId}, #{item.bidId}, #{item.userId},
+            #{item.lat}, #{item.lon}, #{item.region}, #{item.city}, #{item.ua}, #{item.repIp},#{item.ip}, #{item.devicetype}, #{item.make}, #{item.model},
+            #{item.os}, #{item.osv}, #{item.osl,jdbcType=TINYINT}, #{item.h}, #{item.w}, #{item.ppi}, #{item.dip},
+            #{item.carrier}, #{item.connectiontype}, #{item.orientation}, #{item.did}, #{item.didmd5}, #{item.oaid},
+            #{item.oaidmd5}, #{item.dpid}, #{item.dpidmd5}, #{item.mac}, #{item.macmd5}, #{item.idfa},
+            #{item.idfamd5}, #{item.openudid}, #{item.idfv}, #{item.imsi},#{item.clkSmt}, #{item.uniClkSmt}, #{item.ts},#{item.tss},
+            #{item.sw},#{item.sh},#{item.dx},#{item.dy},#{item.ux},#{item.uy},#{item.pdx},#{item.pdy},#{item.pux},#{item.puy},#{item.extra1}
+            )
+        </foreach>
+    </insert>
+    <insert id="addClkBehavior">
+        INSERT INTO `web_report_clk_behavior` ( `time_hour`, `channel_id`, `dsp_id`, `slot_id`, `dsp_slot_id`,
+                                               `clk_smt`, `regular`, `swipe`, `shake`, `custom_gestures`, `twist`, `erase`, `abnormal` )
+        VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            #{item.timeHour},#{item.channelId},#{item.dspId},#{item.slotId},#{item.dspSlotId},#{item.clkSmt},#{item.regular},
+            #{item.swipe},#{item.shake},#{item.customGestures},#{item.twist},#{item.erase},#{item.abnormal}
+            )
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+        clk_smt= VALUES(clk_smt) + clk_smt,
+        regular= VALUES(regular) + regular,
+        swipe= VALUES(swipe) + swipe,
+        shake= VALUES(shake) + shake,
+        custom_gestures= VALUES(custom_gestures) + custom_gestures,
+        twist= VALUES(twist) + twist,
+        erase= VALUES(erase) + erase,
+        abnormal= VALUES(abnormal) + abnormal;
+    </insert>
+
+    <insert id="addReportRule">
+        INSERT INTO `web_report_rule` (`time_hour`, `req_sum`, `channel_id`, `dsp_id`, `slot_id`, `dsp_slot_id`, `device_start_sec`, `device_name_md5`, `hardware_machine`,
+                                       `physical_memory_byte`, `harddisk_size_byte`, `system_update_sec`, `hardware_model`, `country`, `language`, `time_zone`, `mango_idfv`, `mango_cpu_num`, `mark`)
+        VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            #{item.timeHour}, #{item.reqSum}, #{item.channelId}, #{item.dspId}, #{item.slotId}, #{item.dspSlotId}, #{item.deviceStartSec}, #{item.deviceNameMd5}, #{item.hardwareMachine},
+             #{item.physicalMemoryByte}, #{item.harddiskSizeByte}, #{item.systemUpdateSec}, #{item.hardwareModel}, #{item.country}, #{item.language}, #{item.timeZone}, #{item.mangoIdfv}, #{item.mangoCpuNum}, #{item.mark}
+            )
+        </foreach>
+    </insert>
+
+    <select id="getUserInfoCount" resultType="java.lang.Integer">
+        SELECT count(1) FROM log_user_info where `date` = #{date} AND os = #{os}
+    </select>
+    <select id="getUserInfoList" resultType="com.dezhong.adx.rtb.bean.CounterUserInfo">
+        SELECT  * FROM log_user_info where `date` = #{date} AND os = #{os} LIMIT ${current},10000
+    </select>
+
+
+</mapper>

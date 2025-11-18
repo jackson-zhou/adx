@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.rtb.dao.mapper.LogDspUserReqCKMapper">
+    <insert id="addLogDspUserReq">
+        INSERT INTO `log_dsp_user_req`(`req_time`,`user_id`,`dsp_id`,`dsp_slot_id`,`is_fill`,`req_count`)
+        VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            #{item.reqTime},#{item.userId},#{item.dspId},#{item.dspSlotId},#{item.isFill},#{item.reqCount}
+            )
+        </foreach>
+    </insert>
+
+    <select id="selectLimitUser" resultType="com.dezhong.adx.rtb.bean.DspUserReqLimitData">
+        insert into dsp_user_req_limit (user_id,dsp_id,dsp_slot_id,disable_begin_time,disable_end_time)
+        select temp2.userId,temp2.dspId,temp2.dspSlotId,temp2.disableBeginTime,addDays (temp2.disableBeginTime,7) disableEndTime
+        (select
+            temp1.user_id userId,
+            count(temp1.user_id) fillTypeCount,
+            any (temp1.dsp_id) dspId,
+            any (temp1.dsp_slot_id) dspSlotId,
+            any (temp1.is_fill) fillFlag,
+            any (temp1.req_count) reqCount,
+            toDateTime(any (temp1.disable_begin_time)) disableBeginTime
+        from (
+            select min(req_time) disable_begin_time,user_id, dsp_id, dsp_slot_id, is_fill, sum(req_count) req_count from log_dsp_user_req
+            where toDate(req_time) = #{reqTime} group by toDate(req_time), user_id, dsp_id, dsp_slot_id, is_fill
+            ) temp1 group by temp1.user_id having fillTypeCount = 1 and fillFlag = #{fillFlag} and reqCount >= #{limitCount}
+        ) temp2
+    </select>
+
+
+</mapper>

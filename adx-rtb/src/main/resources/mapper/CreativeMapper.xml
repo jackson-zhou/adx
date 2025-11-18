@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.rtb.dao.mapper.CreativeMapper">
+
+    <resultMap type="com.dezhong.adx.rtb.dao.entity.Creative" id="CreativeMap">
+        <result property="creativeId" column="creative_id" jdbcType="INTEGER"/>
+        <result property="crid" column="crid" jdbcType="VARCHAR"/>
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="contentType" column="content_type" jdbcType="INTEGER"/>
+        <result property="creativeStatus" column="creative_status" jdbcType="INTEGER"/>
+        <result property="cert" column="cert" jdbcType="INTEGER"/>
+        <result property="refuseReason" column="refuse_reason" jdbcType="VARCHAR"/>
+        <result property="deeplink" column="deeplink" jdbcType="VARCHAR"/>
+        <result property="landingPage" column="landing_page" jdbcType="VARCHAR"/>
+        <result property="appPkg" column="app_pkg" jdbcType="VARCHAR"/>
+        <result property="imgUrl" column="img_url" jdbcType="VARCHAR"/>
+        <result property="videoUrl" column="video_url" jdbcType="VARCHAR"/>
+        <result property="videoSize" column="video_size" jdbcType="INTEGER"/>
+        <result property="duration" column="duration" jdbcType="INTEGER"/>
+        <result property="width" column="width" jdbcType="VARCHAR"/>
+        <result property="height" column="height" jdbcType="VARCHAR"/>
+        <result property="imgSize" column="img_size" jdbcType="VARCHAR"/>
+        <result property="title" column="title" jdbcType="VARCHAR"/>
+        <result property="textDesc" column="text_desc" jdbcType="VARCHAR"/>
+        <result property="brand" column="brand" jdbcType="VARCHAR"/>
+        <result property="videoWidth" column="video_width" jdbcType="INTEGER"/>
+        <result property="videoHeight" column="video_height" jdbcType="INTEGER"/>
+        <result property="videoType" column="video_type" jdbcType="VARCHAR"/>
+        <result property="startTime" column="start_time" jdbcType="VARCHAR"/>
+        <result property="endTime" column="end_time" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="VARCHAR"/>
+        <result property="lastUpdateTime" column="last_update_time" jdbcType="VARCHAR"/>
+        <result property="crmd5" column="crmd5" jdbcType="VARCHAR"/>
+        <result property="planId" column="plan_id" jdbcType="INTEGER"/>
+        <result property="creativeType" column="creative_type" jdbcType="INTEGER"/>
+        <result property="tpid" column="tpid" jdbcType="INTEGER"/>
+        <result property="dpAddress" column="dp_address" jdbcType="VARCHAR"/>
+        <result property="creativeSet" column="creative_set" jdbcType="INTEGER"/>
+        <result property="creativeDescribe" column="creative_describe" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap type="com.dezhong.adx.rtb.bean.index.CreativeDelivery" id="CreativeDeliveryMap">
+        <result property="creativeId" column="creative_id" jdbcType="INTEGER"/>
+        <result property="crid" column="crid" jdbcType="VARCHAR"/>
+        <result property="crmd5" column="crmd5" jdbcType="VARCHAR"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="slotId" column="slot_id" jdbcType="VARCHAR"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="creativeStatus" column="creative_status" jdbcType="INTEGER"/>
+        <result property="cert" column="cert" jdbcType="INTEGER"/>
+        <result property="refuseReason" column="refuse_reason" jdbcType="VARCHAR"/>
+        <result property="creativeId" column="creative_id" jdbcType="INTEGER"/>
+        <result property="dpAddress" column="dp_address" jdbcType="VARCHAR"/>
+        <result property="landingPage" column="landing_page" jdbcType="VARCHAR"/>
+        <result property="appPkg" column="app_pkg" jdbcType="VARCHAR"/>
+        <result property="imgUrl" column="img_url" jdbcType="VARCHAR"/>
+        <result property="videoUrl" column="video_url" jdbcType="VARCHAR"/>
+        <result property="videoSize" column="video_size" jdbcType="INTEGER"/>
+        <result property="videoWidth" column="video_width" jdbcType="INTEGER"/>
+        <result property="videoHeight" column="video_height" jdbcType="INTEGER"/>
+        <result property="videoType" column="video_type" jdbcType="INTEGER"/>
+        <result property="duration" column="duration" jdbcType="INTEGER"/>
+        <result property="width" column="width" jdbcType="VARCHAR"/>
+        <result property="height" column="height" jdbcType="VARCHAR"/>
+        <result property="imgSize" column="img_size" jdbcType="VARCHAR"/>
+        <result property="title" column="title" jdbcType="VARCHAR"/>
+        <result property="textDesc" column="text_desc" jdbcType="VARCHAR"/>
+        <result property="button" column="button" jdbcType="VARCHAR"/>
+        <result property="brand" column="brand" jdbcType="VARCHAR"/>
+        <association property="ext" javaType="com.dezhong.adx.rtb.bean.index.CreativeDelivery$Ext">
+            <result property="oppoCrid" column="oppo_crid" jdbcType="INTEGER"/>
+        </association>
+    </resultMap>
+    <select id="selectCreativeDelivery" resultMap="CreativeDeliveryMap">
+        SELECT *
+        FROM web_creative AS wc
+                 LEFT JOIN web_creative_verify wcv USING (creative_id)
+                 LEFT JOIN web_creative_ext wce USING (creative_id)
+    </select>
+</mapper>
+

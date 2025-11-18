@@ -1,0 +1,86 @@
+spring:
+  datasource:
+    dynamic:
+      primary: mysql
+      strict: false
+      datasource:
+        mysql:
+          druid:
+            connection-properties: 'druid.stat.sql.MaxSize=10'
+          url: jdbc:mysql://101.42.30.51:3306/adx?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+          username: root
+          password: MyS3cure#Pass2025!
+          driver-class-name: com.mysql.cj.jdbc.Driver
+  redis:
+    host: 101.42.30.51
+    port: 6379
+    password: 'Redis#Secure2025!'
+    database: 0
+
+# 如果想看到mybatis日志需要做如下配置
+logging:
+  level:
+    com.dezhong.adx.rtb.dao.mapper: DEBUG
+
+report:
+  win: "http://49.233.28.182:8082/trk/rep?ai=__AUCTION_ID__&abi=__AUCTION_BID_ID__&aii=__AUCTION_IMP_ID__&ap=__AUCTION_PRICE__"
+  imp: "http://49.233.28.182:8082/trk/rep?ts=__TS__&tss=__TS_S__&sw=__WIDTH__&sh=__HEIGHT__&ai=__AUCTION_ID__&abi=__AUCTION_BID_ID__&aii=__AUCTION_IMP_ID__&ap=__AUCTION_PRICE__"
+  clk: "http://49.233.28.182:8082/trk/rep?ts=__TS__&tss=__TS_S__&sw=__WIDTH__&sh=__HEIGHT__&dx=__DOWN_X__&dy=__DOWN_Y__&ux=__UP_X__&uy=__UP_Y__&pdx=__PNT_DOWN_X__&pdy=__PNT_DOWN_Y__&pux=__PNT_UP_X__&puy=__PNT_UP_Y__&ai=__AUCTION_ID__&abi=__AUCTION_BID_ID__&aii=__AUCTION_IMP_ID__&ap=__AUCTION_PRICE__&sld=__SLD__"
+  other: "http://49.233.28.182:8082/trk/rep?ts=__TS__&tss=__TS_S__&sw=__WIDTH__&sh=__HEIGHT__&ai=__AUCTION_ID__&abi=__AUCTION_BID_ID__&aii=__AUCTION_IMP_ID__&ap=__AUCTION_PRICE__"
+
+server:
+  port: 8082
+
+domain:
+  name: "http://49.233.28.182:8082"
+  static: "http://49.233.28.182/"
+  replace:
+    url: "http://49.233.28.182:8082/rd/rep/"
+    material:
+      url: "http://49.233.28.182:8082/rd/mat/"
+
+# Tracking proxy configuration
+adx:
+  tracking-proxy:
+    base-url: "http://adx.ycfog.com:8082/trk/proxy"
+    secret: "UHJveHlTZWNyZXRLZXkwMQ=="
+    ttl-seconds: 7200
+    fallback-url: "http://adx.ycfog.com:8082/trk/error"
+
+# ip 文件存放位置
+ip:
+  file:
+    path: "classpath:qqwry.dat"
+
+bid:
+  rofit: "0.3"
+  minimal: "0.9"
+  user:
+    count: 3
+  executor:
+    timeout: 2500
+  buried:
+    timeout: 270
+  ovStore:
+    prop: 5
+  job:
+    thread: 1
+xxl:
+  job:
+    accessToken: test
+    admin:
+      addresses: http://49.233.28.182:8088/adx-job-admin
+    executor:
+      appname: adx-rtb-executor
+      address:
+      ip:
+      port: 9988
+      logpath: /opt/logs/xxl-job/jobhandler
+      addressType:
+      logretentiondays: 7
+business:
+  db-type: "mysql"
+  req-limit: true
+
+
+

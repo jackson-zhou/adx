@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.SlotPlanMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.SlotPlan" id="SlotPlanMap">
+        <result property="planId" column="plan" jdbcType="INTEGER"/>
+        <result property="dspId" column="user_dsp_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="slot_dsp_id" jdbcType="INTEGER"/>
+        <result property="planName" column="plan_name" jdbcType="VARCHAR"/>
+        <result property="controlWay" column="control_way" jdbcType="INTEGER"/>
+        <result property="startTime" column="start_time" jdbcType="TIMESTAMP"/>
+        <result property="endTime" column="end_time" jdbcType="TIMESTAMP"/>
+        <result property="putTime" column="put_time" jdbcType="VARCHAR"/>
+        <result property="isEvenly" column="is_evenly" jdbcType="INTEGER"/>
+        <result property="modelIds" column="model_ids" jdbcType="INTEGER"/>
+        <result property="putWay" column="put_way" jdbcType="INTEGER"/>
+        <result property="testUrl" column="test_url" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <select id="getSlotPlanList" resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetSlotPlanListRes">
+        SELECT wsp.plan_id      AS planId,
+               wsp.plan_name    AS planName,
+               wsp.daily_weight AS dailyWeight,
+               wsp.start_time   AS startTime,
+               wsp.end_time     AS endTime,
+               wsp.put_time     AS putTime,
+               wsp.create_time  AS createTime,
+               wsp.state        AS state,
+               temp.reqSmt,
+               temp.resSmt,
+               temp.showSmt,
+               temp.clkSmt,
+               temp.clkSmtRate,
+               temp.dpSmt,
+               temp.dpSmtRate
+        FROM (
+                 SELECT wrm.plan_id                                               AS planIdWrm,
+                        IFNULL(SUM(wrm.req_smt), 0)                               AS reqSmt,
+                        IFNULL(SUM(wrm.res_smt), 0)                               AS resSmt,
+                        IFNULL(SUM(wrm.show_smt), 0)                              AS showSmt,
+                        IFNULL(SUM(wrm.clk_smt), 0)                               AS clkSmt,
+                        IFNULL(ROUND(SUM(wrm.clk_smt) / SUM(wrm.show_smt), 2), 0) AS clkSmtRate,
+                        IFNULL(SUM(wrm.dp_smt), 0)                                AS dpSmt,
+                        IFNULL(ROUND(SUM(wrm.dp_smt) / SUM(wrm.clk_smt), 2), 0)   AS dpSmtRate
+                 FROM web_report_mat AS wrm
+                 WHERE plan_id IS NOT NULL
+                 GROUP BY wrm.plan_id
+             ) temp
+        RIGHT JOIN web_slot_plan AS wsp ON (temp.planIdWrm = wsp.plan_id)
+        <where>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                temp.planIdWrm IS NOT NULL
+            </if>
+            <if test="req.searchKey != null and req.searchKey != ''">
+                CONCAT(wsp.plan_id,wsp.plan_name) LIKE CONCAT('%',#{req.searchKey},'%')
+            </if>
+            <if test="req.state != null and req.state == 0">
+                AND wsp.state = #{req.state}
+            </if>
+            <if test="req.state != null and req.state == 1">
+                AND wsp.state = #{req.state}
+            </if>
+            <if test="req.state != null and req.state == 2">
+                AND wsp.state = #{req.state}
+            </if>
+            <if test="req.state != null and req.state == 3">
+                AND wsp.state != #{req.state}
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND wsp.creation_time BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+        </where>
+    </select>
+
+    <select id="downSlotPlanList" resultType="com.dezhong.adx.admin.controller.bean.res.slot.DownSlotPlanListRes">
+        SELECT wsp.plan_id      AS planId,
+                wsp.plan_name    AS planName,
+                wsp.daily_weight AS dailyWeight,
+                wsp.start_time   AS startTime,
+                wsp.end_time     AS endTime,
+                wsp.put_time     AS putTime,
+                wsp.create_time  AS createTime,
+                temp.reqSmt,
+                temp.resSmt,
+                temp.showSmt,
+                temp.clkSmt,
+                temp.clkSmtRate,
+                temp.dpSmt,
+                temp.dpSmtRate
+        FROM (
+                SELECT wrm.plan_id                                               AS planIdWrm,
+                       IFNULL(SUM(wrm.req_smt), 0)                               AS reqSmt,
+                       IFNULL(SUM(wrm.res_smt), 0)                               AS resSmt,
+                       IFNULL(SUM(wrm.show_smt), 0)                              AS showSmt,
+                       IFNULL(SUM(wrm.clk_smt), 0)                               AS clkSmt,
+                       IFNULL(ROUND(SUM(wrm.clk_smt) / SUM(wrm.show_smt), 2), 0) AS clkSmtRate,
+                       IFNULL(SUM(wrm.dp_smt), 0)                                AS dpSmt,
+                       IFNULL(ROUND(SUM(wrm.dp_smt) / SUM(wrm.clk_smt), 2), 0)   AS dpSmtRate
+                FROM web_report_mat AS wrm
+                WHERE plan_id IS NOT NULL
+                <if test="req.startTime != null and req.endTime != '' and req.endTime != null and req.endTime != ''">
+                    <![CDATA[
+                             AND LEFT(wrm.time_hour,8) >= #{req.startTime} AND LEFT(wrm.time_hour,8) <= #{req.endTime}
+                    ]]>
+                </if>
+                GROUP BY wrm.plan_id
+        ) temp
+        RIGHT JOIN web_slot_plan AS wsp ON (temp.planIdWrm = wsp.plan_id)
+        <where>
+            <if test="req.searchKey != null and req.searchKey != ''">
+                CONCAT(wsp.plan_id,wsp.plan_name) LIKE CONCAT('%',#{req.searchKey},'%')
+            </if>
+            <if test="req.state != null and req.state == 0">
+                AND wsp.state = #{req.state}
+            </if>
+            <if test="req.state != null and req.state == 1">
+                AND wsp.state = #{req.state}
+            </if>
+            <if test="req.state != null and req.state == 2">
+                AND wsp.state = #{req.state}
+            </if>
+            <if test="req.state != null and req.state == 3">
+                AND wsp.state != #{req.state}
+            </if>
+        </where>
+    </select>
+
+    <resultMap id="oneSlotPlanMap" type="com.dezhong.adx.admin.controller.bean.res.slot.GetOneSlotPlanRes">
+        <id property="planId" column="planId"/>
+        <result column="dspId" property="dspId"/>
+        <result column="dspSlotId" property="dspSlotId"/>
+        <result column="planName" property="planName"/>
+        <result column="controlWay" property="controlWay"/>
+        <result column="dailyWeight" property="dailyWeight"/>
+        <result column="startTime" property="startTime"/>
+        <result column="endTime" property="endTime"/>
+        <result column="putTime" property="putTime"/>
+        <result column="isEvenly" property="isEvenly"/>
+        <result column="modelIds" property="modelIds"/>
+<!--        <result column="modelName" property="modelName"/>-->
+        <result column="putWay" property="putWay"/>
+        <result column="testUrl" property="testUrl"/>
+        <collection property="slotPlanMediaRes"
+                    ofType="com.dezhong.adx.admin.controller.bean.res.slot.SlotPlanMediaRes">
+            <id column="dspSlotIdWsd" property="dspSlotIdWsd"/>
+
+            <result column="dspSlotName" property="dspSlotName"/>
+            <result column="slotId" property="slotId"/>
+        </collection>
+    </resultMap>
+
+    <select id="getOneSlotPlan" resultMap="oneSlotPlanMap">
+        SELECT wsp.plan_id       AS planId,
+               wsp.dsp_id        AS dspId,
+               wsp.dsp_slot_id   AS dspSlotId,
+               wsp.plan_name     AS planName,
+               wsp.control_way   AS controlWay,
+               wsp.daily_weight  AS dailyWeight,
+               wsp.start_time    AS startTime,
+               wsp.end_time      AS endTime,
+               wsp.put_time      AS putTime,
+               wsp.is_evenly     AS isEvenly,
+               wsp.model_ids      AS modelIds,
+#                wbm.`name`        AS modelName,
+               wsp.put_way       AS putWay,
+               wsp.test_url      AS testUrl,
+
+               wsd.dsp_slot_id   AS dspSlotIdWsd,
+               wsd.dsp_slot_name AS dspSlotName,
+               wsf.slot_id       AS slotId
+
+        FROM web_slot_plan AS wsp
+
+                LEFT JOIN web_slot_dsp AS wsd ON (wsp.dsp_id = wsd.dsp_id)
+                LEFT JOIN web_slot_flow wsf ON (wsd.dsp_slot_id = wsf.dsp_slot_id)
+#                  LEFT JOIN web_brand_model AS wbm ON (wsp.model_ids = wbm.id)
+        WHERE plan_id = #{req.planId}
+        GROUP BY wsp.plan_id,
+                 wsd.dsp_slot_name,
+                 wsd.dsp_slot_id,
+                 wsf.slot_id
+#                  wbm.`name`
+    </select>
+</mapper>
+

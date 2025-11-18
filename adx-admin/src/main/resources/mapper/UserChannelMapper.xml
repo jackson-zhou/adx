@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.UserChannelMapper">
+
+
+    <select id="getChannelList" resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetChannelUserRes">
+        SELECT
+        wua.account_id AS accountId,
+        wuc.channel_id AS channelId,
+        wua.account AS account,
+        wuc.channel_name AS channelName,
+        wuc.company_name AS companyName,
+        wua.account_name AS accountName,
+        wuc.contact_name AS contactName,
+        wua.mailbox AS mailBox,
+        wuc.contact_phone AS contactPhone,
+        wua.is_enable AS isEnable,
+        wua.create_time AS createTime,
+        wuc.image_url AS imageUrl,
+        wuc.channel_type AS channelType,
+        wuc.ekey AS ekey,
+        wuc.tax_point AS taxPoint,
+        wuc.bank_name AS bank_name,
+        wuc.bank AS bank,
+        wuc.bank_account AS bankAccount,
+        wuc.subject_id AS subjectId,
+        wuc.channel_subject AS channelSubject,
+        wuc.uri,
+        wuc.macro_params AS macroParams
+        FROM
+        `web_user_channel` AS wuc
+        INNER JOIN web_user_account AS wua using (account_id)
+        <where>
+            <if test="getChannelUserReq.channelId != null">
+                wuc.channel_id = #{getChannelUserReq.channelId}
+            </if>
+            <if test="getChannelUserReq.isEnable != null">
+                AND wua.is_enable = #{getChannelUserReq.isEnable}
+            </if>
+        </where>
+    </select>
+
+
+    <select id="getChannelInfo" resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetChannelUserRes">
+        SELECT
+        wua.account_id AS accountId,
+        wuc.channel_id AS channelId,
+        wua.account AS account,
+        wuc.channel_name AS channelName,
+        wua.account_name AS accountName,
+        wuc.contact_name AS contactName,
+        wua.mailbox AS mailBox,
+        wuc.contact_phone AS contactPhone,
+        wua.is_enable AS isEnable,
+        wua.create_time AS createTime,
+        wuc.image_url AS imageUrl,
+        wuc.channel_type AS channelType,
+        wuc.ekey AS ekey,
+        wuc.bank_name AS bankName,
+        wuc.bank AS bank,
+        wuc.bank_account AS bankAccount
+        FROM
+        `web_user_channel` AS wuc
+        INNER JOIN web_user_account AS wua using (account_id)
+        <where>
+            <if test="channelId != null">
+                wuc.channel_id = #{channelId}
+            </if>
+        </where>
+    </select>
+    <select id="selectIdList" resultType="java.lang.Integer">
+        select channel_id from web_user_channel;
+    </select>
+</mapper>
+

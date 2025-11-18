@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.UserAccountMapper">
+
+
+    <select id="selectAdminList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.account.permission.AdminCountListRes">
+        SELECT
+        wua.account_id       AS accountId,
+        wua.account          AS account,
+        wsr.role_name        AS roleName,
+        wua.create_time      AS createTime,
+        wua.is_enable        AS isEnable
+        FROM  web_user_account  AS wua
+        LEFT JOIN web_sys_user_role AS wsur on (wsur.account_id = wua.account_id)
+        LEFT JOIN web_sys_role AS wsr on (wsr.role_id = wsur.role_id)
+        <where>
+            <if test="req.searchKey != null and req.searchKey != ''">
+                AND CONCAT(wua.account,wua.account_name) LIKE CONCAT ('%',#{req.searchKey},'%')
+            </if>
+            <if test="req.roleId != null">
+                AND wsur.role_id = #{req.roleId}
+            </if>
+        </where>
+    </select>
+
+
+
+</mapper>

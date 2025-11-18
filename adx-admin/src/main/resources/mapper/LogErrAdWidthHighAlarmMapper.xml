@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.LogErrAdWidthHighAlarmMapper">
+    <insert id="batchAdd">
+        insert into log_err_ad_width_high_alarm (`slot_id`,`slot_name`,`percent`,`error_total`,`alarm_percent`,`time_range`)
+        values
+        <foreach collection="dataList" item="item" separator=",">
+            (#{item.slotId},#{item.slotName},#{item.percent},#{item.errorTotal},#{item.alarmPercent},#{item.timeRange})
+        </foreach>
+    </insert>
+
+    <select id="listBySendStatus" resultType="com.dezhong.adx.admin.bean.LogErrAdWidthHighAlarmListRes">
+        select * from log_err_ad_width_high_alarm where send_status = 0
+    </select>
+
+    <update id="updateSendStatus">
+        update log_err_ad_width_high_alarm set send_status = 1 , send_time = now() where id in
+        <foreach collection="ids" item="id" separator="," open="(" close=")">
+            #{id}
+        </foreach>
+    </update>
+</mapper>

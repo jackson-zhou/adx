@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.LogUserInfoMapper">
+
+    <select id="getBiaduUserInfoCount" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM log_user_info
+        WHERE date = #{date}
+          AND os = 2
+    </select>
+
+    <select id="getBiaduUserInfo" resultType="com.dezhong.adx.admin.dao.entity.LogUserInfo">
+        SELECT *
+        FROM log_user_info
+        WHERE date = #{date}
+          AND os = 2
+        ORDER BY date DESC
+        LIMIT #{startPage},#{endPage}
+    </select>
+
+
+</mapper>

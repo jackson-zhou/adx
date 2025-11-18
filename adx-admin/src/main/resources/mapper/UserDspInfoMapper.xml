@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.UserDspMapper">
+    <select id="getDspInfoList" resultType="com.dezhong.adx.admin.controller.bean.res.slot.GetDspInfoRes">
+        SELECT * FROM web_user_dsp
+        <where>
+            <if test="req.dspId != null">
+                dsp_id = #{req.dspId}
+            </if>
+        </where>
+    </select>
+    <select id="getDspInfo" resultType="com.dezhong.adx.admin.controller.bean.res.slot.SingleDspRes">
+        SELECT * FROM web_user_dsp WHERE dsp_id = #{DspId}
+    </select>
+    <select id="selectIdList" resultType="java.lang.Integer">
+        SELECT dsp_id FROM web_user_dsp
+    </select>
+</mapper>

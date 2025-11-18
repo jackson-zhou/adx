@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.rtb.dao.mapper.SlotPlanMapper">
+
+    <resultMap type="com.dezhong.adx.rtb.dao.entity.SlotPlan" id="SlotPlanMap">
+        <result property="planId" column="plan_id" jdbcType="INTEGER"/>
+        <result property="tpid" column="tpid" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="planName" column="plan_name" jdbcType="VARCHAR"/>
+        <result property="controlWay" column="control_way" jdbcType="INTEGER"/>
+        <result property="dailyWeight" column="daily_weight" jdbcType="INTEGER"/>
+        <result property="startTime" column="start_time" jdbcType="VARCHAR"/>
+        <result property="endTime" column="end_time" jdbcType="VARCHAR"/>
+        <result property="putTime" column="put_time" jdbcType="VARCHAR"/>
+        <result property="isEvenly" column="is_evenly" jdbcType="INTEGER"/>
+        <result property="modelIds" column="model_ids" jdbcType="VARCHAR"/>
+        <result property="putWay" column="put_way" jdbcType="INTEGER"/>
+        <result property="testUrl" column="test_url" jdbcType="VARCHAR"/>
+        <result property="state" column="state" jdbcType="INTEGER"/>
+        <result property="createTime" column="create_time" jdbcType="VARCHAR"/>
+        <result property="updateTime" column="update_time" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap type="com.dezhong.adx.rtb.bean.index.SlotPlanCreative" id="SlotPlanCreativeMap">
+        <result property="planId" column="plan_id" jdbcType="INTEGER"/>
+        <result property="tpid" column="tpid" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="controlWay" column="control_way" jdbcType="INTEGER"/>
+        <result property="dailyWeight" column="daily_weight" jdbcType="INTEGER"/>
+        <result property="putTime" column="put_time" jdbcType="VARCHAR"/>
+        <result property="isEvenly" column="is_evenly" jdbcType="INTEGER"/>
+        <result property="modelIds" column="model_ids" jdbcType="VARCHAR"/>
+        <result property="putWay" column="put_way" jdbcType="INTEGER"/>
+        <result property="testUrl" column="test_url" jdbcType="VARCHAR"/>
+        <result property="state" column="state" jdbcType="INTEGER"/>
+        <collection property="creativeList" resultMap="com.dezhong.adx.rtb.dao.mapper.CreativeMapper.CreativeMap"/>
+    </resultMap>
+
+    <select id="selectAllSlotPlan" resultMap="SlotPlanCreativeMap">
+        SELECT
+            *
+        FROM
+        web_slot_plan AS wsp
+        INNER JOIN web_creative AS wc USING ( plan_id )
+        WHERE
+        wsp.start_time &lt;= CURDATE()
+        AND wsp.end_time &gt;= CURDATE()
+        AND wsp.state = 1 AND wc.creative_set = 1 AND wc.cert IN (1,3)
+    </select>
+</mapper>
+

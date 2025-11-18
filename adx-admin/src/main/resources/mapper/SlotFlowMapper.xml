@@ -1,0 +1,444 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.SlotFlowMapper">
+
+    <resultMap id="getSlotFlowListMap" type="com.dezhong.adx.admin.controller.bean.res.slot.GetSlotFlowListRes">
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="slotName" column="slot_name" jdbcType="VARCHAR"/>
+        <result property="channelId" column="channel_id" jdbcType="INTEGER"/>
+        <result property="channelName" column="channel_name" jdbcType="VARCHAR"/>
+        <result property="slotTypeId" column="slot_type_id" jdbcType="INTEGER"/>
+        <result property="slotTypeName" column="slot_type_name" jdbcType="VARCHAR"/>
+        <collection property="slotConfigInfo" ofType="com.dezhong.adx.admin.controller.bean.res.slot.SlotConfigInfoRes">
+            <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+            <result property="dspSlotName" column="dsp_slot_name" jdbcType="VARCHAR"/>
+            <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+            <result property="dspName" column="dsp_name" jdbcType="VARCHAR"/>
+            <result property="flowSize" column="flow_size" jdbcType="INTEGER"/>
+            <result property="isEvenly" column="is_evenly" jdbcType="INTEGER"/>
+            <result property="putTime" column="put_time" jdbcType="VARCHAR"/>
+            <result property="startTime" column="start_time" jdbcType="VARCHAR"/>
+            <result property="endTime" column="end_time" jdbcType="VARCHAR"/>
+        </collection>
+
+
+    </resultMap>
+
+    <select id="getSlotFlowList" resultMap="getSlotFlowListMap">
+        SELECT
+        wsi.slot_id,
+        wsi.slot_name,
+        wsf.dsp_slot_id,
+        wsf.flow_size,
+        wsf.channel_bidfloor,
+        wsf.dsp_bidfloor,
+        wsf.is_evenly,
+        wsf.put_time,
+        wsf.slot_order,
+        wsf.start_time,
+        wsf.end_time,
+        wsd.dsp_slot_name,
+        wst.slot_type_name,
+        wuc.channel_name,
+        wud.dsp_name,
+        wud.dsp_id,
+        wst.slot_type_id
+        FROM
+        web_slot_info wsi
+        LEFT JOIN web_slot_flow wsf ON wsf.slot_id = wsi.slot_id
+        LEFT JOIN web_slot_dsp wsd ON wsf.dsp_slot_id = wsd.dsp_slot_id
+        LEFT JOIN web_slot_type wst ON wsi.slot_type_id = wst.slot_type_id
+        LEFT JOIN web_user_channel wuc ON wsi.channel_id = wuc.channel_id
+        LEFT JOIN web_user_dsp wud ON wsd.dsp_id = wud.dsp_id
+        <where>
+            <if test="req.searchKey != null and req.searchKey != ''">
+                CONCAT(wsi.slot_id,wsi.slot_name) LIKE CONCAT('%',#{req.searchKey},'%')
+            </if>
+            <if test="req.channelId != null">
+                AND wsi.channel_id = #{req.channelId}
+            </if>
+            <if test="req.slotType != null and req.slotType != ''">
+                AND wst.slot_type_id = #{req.slotType}
+            </if>
+        </where>
+    </select>
+
+
+    <resultMap id="slotFlowMap" type="com.dezhong.adx.admin.controller.bean.res.slot.SlotManageRes">
+        <id column="slotId" property="slotId"/>
+        <result column="slotName" property="slotName"/>
+        <result column="channelName" property="channelName"/>
+        <result column="appName" property="appName"/>
+        <result column="appBundle" property="appBundle"/>
+        <result column="slotTypeId" property="slotTypeId"/>
+        <result column="sizeId" property="sizeId"/>
+        <result column="slotSize" property="slotSize"/>
+        <result column="customizeSize" property="customizeSize"/>
+        <result column="settlementType" property="settlementType"/>
+        <result column="lowPrice" property="lowPrice"/>
+        <result column="isEnable" property="isEnable"/>
+        <result column="reason" property="reason"/>
+        <result column="channelId" property="channelId"/>
+        <result column="appId" property="appId"/>
+        <result column="billingType" property="billingType"/>
+        <result column="isDp" property="isDp"/>
+        <result column="isDownload" property="isDownload"/>
+        <result column="imageUrl" property="imageUrl"/>
+        <result column="updateTime" property="updateTime"/>
+        <result column="channelType" property="channelType"/>
+        <result column="slotPv" property="slotPv"/>
+        <result column="appType" property="appType"/>
+        <result column="mapSlotId" property="mapSlotId"/>
+        <collection property="slotFlowSetList" ofType="com.dezhong.adx.admin.controller.bean.res.slot.SlotFlowSetRes"
+                    select="webSlotFlow" column="slotId">
+            <result column="dspSlotName" property="dspSlotName"/>
+            <result column="flowSize" property="flowSize"/>
+            <result column="deliveryStatus" property="deliveryStatus"/>
+            <result column="startTime" property="startTime"/>
+            <result column="endTime" property="endTime"/>
+            <result column="handlers" property="handlers"/>
+        </collection>
+    </resultMap>
+
+    <select id="webSlotFlow" resultType="com.dezhong.adx.admin.controller.bean.res.slot.SlotFlowSetRes">
+        SELECT wsd.dsp_slot_name   AS dspSlotName,
+               wsf.flow_size       AS flowSize,
+               wsf.delivery_status AS deliveryStatus,
+               wsf.start_time      AS startTime,
+               wsf.end_time        AS endTime,
+               wsf.handlers        AS handlers
+        FROM web_slot_flow AS wsf
+                 LEFT JOIN web_slot_dsp AS wsd ON wsf.dsp_slot_id = wsd.dsp_slot_id
+        WHERE slot_id = #{slotId}
+    </select>
+
+    <select id="slotManage" resultMap="slotFlowMap">
+        SELECT
+        wsi.slot_id AS slotId,
+        wsi.slot_name AS slotName,
+        wuc.channel_id AS channelId,
+        wuc.channel_name AS channelName,
+        wuc.channel_type AS channelType,
+        wai.app_id AS appId,
+        wai.app_name AS appName,
+        wai.app_bundle AS appBundle,
+        wsi.slot_type_id AS slotTypeId,
+        wsi.size_id AS sizeId,
+        wss.slot_size AS slotSize,
+        wsi.customize_size AS customizeSize,
+        wsi.settlement_type AS settlementType,
+        wsi.low_price AS lowPrice,
+        wsi.is_enable AS isEnable,
+        wsi.update_time AS updateTime,
+        wsi.reason AS reason,
+        wsi.budget AS budget,
+        wsi.slot_pv AS slotPv,
+        wsi.billing_type AS billingType,
+        wsi.is_dp AS isDp,
+        wsi.is_download AS isDownload,
+        wsi.image_url AS imageUrl,
+        wsi.billing_type AS billingType,
+        wai.app_type AS appType,
+        wsi.map_slot_id as mapSlotId
+        FROM web_slot_info AS wsi
+        LEFT JOIN web_user_channel AS wuc ON wsi.channel_id = wuc.channel_id
+        LEFT JOIN web_slot_size wss ON wsi.size_id = wss.size_id
+        LEFT JOIN web_app_info AS wai ON wsi.app_id = wai.app_id
+        <where>
+            <if test="req.appType != null and req.appType != ''">
+                wai.app_type = #{req.appType}
+            </if>
+            <if test="req.settlementType != null">
+                AND wsi.settlement_type = #{req.settlementType}
+            </if>
+            <if test="req.channelId != null">
+                AND wsi.channel_id = #{req.channelId}
+            </if>
+            <!--            <if test="req.appName != null and req.appName != ''">-->
+            <!--                AND wai.app_name = #{req.appName}-->
+            <!--            </if>-->
+            <if test="req.isEnable != null">
+                AND wsi.is_enable = #{req.isEnable}
+            </if>
+            <if test="req.slotTypeId != null">
+                AND wsi.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.sizeId != null and req.sizeId != ''">
+                AND wsi.size_id = #{req.sizeId}
+            </if>
+            <if test="req.customizeSize != null and req.customizeSize != ''">
+                AND CONCAT(wsi.customize_size) LIKE CONCAT('%',#{req.customizeSize},'%')
+            </if>
+            <if test="req.searchKey != null and req.searchKey != ''">
+                AND CONCAT(wsi.slot_id,wsi.slot_name,wai.app_name,wai.app_bundle) LIKE CONCAT('%',#{req.searchKey},'%')
+            </if>
+
+
+            <if test="req.isDelete != null and req.isDelete == 1">
+                AND wsi.is_deleted = 1
+            </if>
+
+            <if test="req.isDelete != 1">
+                AND wsi.is_deleted = 0
+            </if>
+
+        </where>
+    </select>
+
+
+    <select id="slotOneManage" resultType="com.dezhong.adx.admin.controller.bean.res.slot.SlotOneManageRes">
+        SELECT
+        wsi.slot_id AS slotId,
+        wsi.slot_name AS slotName,
+        wsi.slot_type_id AS slotTypeId,
+        wsi.size_id AS sizeId,
+        wsi.slot_pv AS slotPv,
+        wsi.customize_size AS customizeSize,
+        wsi.settlement_type AS settlementType,
+        wsi.low_price AS lowPrice,
+        wsi.billing_type AS billingType,
+        wai.app_type AS appType,
+        wai.app_name AS appName,
+        wuc.channel_name AS channelName,
+        wuc.channel_type AS channelType,
+        wst.slot_type_name AS slotTypeName,
+        wsi.budget AS budget,
+        wsi.map_slot_id AS mapSlotId,
+        wsi.is_enable AS isEnable
+        FROM web_slot_info AS wsi
+        LEFT JOIN web_app_info AS wai ON wsi.app_id = wai.app_id
+        LEFT JOIN web_user_channel wuc ON wai.channel_id = wuc.channel_id
+        LEFT JOIN web_slot_type wst on wsi.slot_type_id = wst.slot_type_id
+        <where>
+            <if test="req.slotId != null">
+                wsi.slot_id = #{req.slotId}
+            </if>
+        </where>
+    </select>
+    <select id="dspSlotOneManage"
+            resultType="com.dezhong.adx.admin.controller.bean.res.slot.DspSlotOneManageRes">
+        SELECT
+        wsd.dsp_slot_id AS dspSlotId,
+        wsd.dsp_slot_name AS dspSlotName,
+        wsd.dsp_slot_code AS dspSlotCode,
+        wst.slot_type_name AS slotTyepName,
+        wst.slot_type_id AS slotTypeId,
+        wsd.app_name AS appName,
+        wsd.app_bundle AS appBundle,
+        wud.dsp_name AS dspName,
+        wsd.billing_type AS billingType,
+        wsd.settlement_type AS settlementType,
+        wsd.budget AS budget,
+        wsd.app_type AS appType,
+        wsd.max_qps AS maxQps
+        FROM web_slot_dsp AS wsd
+        LEFT JOIN web_user_dsp AS wud ON wsd.dsp_id = wud.dsp_id
+        LEFT JOIN web_slot_type AS wst on wsd.slot_type_id = wst.slot_type_id
+        <where>
+            <if test="req.dspSlotId != null">
+                wsd.dsp_slot_id = #{req.dspSlotId}
+            </if>
+        </where>
+    </select>
+    <select id="SlotOneFlowSet" resultType="com.dezhong.adx.admin.controller.bean.res.slot.SlotOneFlowSetRes">
+        SELECT
+        wsf.flow_id AS flowId,
+        wud.dsp_name AS dspName,
+        wsd.dsp_slot_name AS dspSlotName,
+        wsd.dsp_id AS dspId,
+        wsd.dsp_slot_id AS dspSlotId,
+        wsf.flow_size AS flowSize,
+        wsf.flow_type AS flowType,
+        wsf.is_evenly AS isEvenly,
+        wsf.start_time AS startTime,
+        wsf.end_time AS endTime,
+        wsf.put_time AS putTime,
+        wsf.slot_order AS slotOrder,
+        wsf.channel_bidfloor AS channelBidfloor,
+        wsf.delivery_status AS deliveryStatus,
+        wsf.profit_rate AS profitRate,
+        wsf.divided_into AS dividedInto,
+        wsf.deduction AS deduction,
+        wsf.request_limits AS requestLimits,
+        wsf.sort AS sort,
+        wsf.dsp_bidfloor AS dspBidfloor,
+        wsf.auto_price AS autoPrice,
+        wsf.qps AS qps,
+        wsf.handlers AS handlers,
+        wsf.phone_brand AS phoneBrand,
+        wsf.keyword AS keyword,
+        wsd.app_type AS appType,
+        wsf.specific_area AS specificArea,
+        wsf.area_id AS areaId,
+        wsf.frequency_control_status,
+        wsf.rta_status,
+        wsf.second_hand_size AS secondHandSize
+        FROM web_slot_flow AS wsf
+        LEFT JOIN web_slot_dsp AS wsd ON wsf.dsp_slot_id = wsd.dsp_slot_id
+        LEFT JOIN web_user_dsp AS wud ON wsd.dsp_id = wud.dsp_id
+        <where>
+            <if test="req.slotId != null">
+                wsf.slot_id = #{req.slotId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND wsd.dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.dspId != null">
+                AND wsd.dsp_id = #{req.dspId}
+            </if>
+            <if test="req.deliveryStatus != null">
+                AND wsf.delivery_status = #{req.deliveryStatus}
+            </if>
+        </where>
+        ORDER BY wsf.sort DESC ,wsf.delivery_status ASC,wsf.flow_id DESC
+    </select>
+
+    <select id="matchingTrafficSet"
+            resultType="com.dezhong.adx.admin.controller.bean.res.slot.MatchingTrafficSetRes">
+        SELECT wsf.slot_id       AS slotId,
+               wsf.dsp_slot_id   AS dspSlotId,
+               wsf.flow_size     AS flowSize,
+               wrm.show_smt      AS showSmt,
+               wuc.channel_name  AS channelName,
+               wsi.slot_name     AS slotName,
+               wud.dsp_name      AS dspName,
+               wsd.dsp_slot_name AS dspSlotName,
+               wsd.dsp_id AS dspId,
+               wuc.channel_id AS channelId
+        FROM web_slot_flow AS wsf
+                 INNER JOIN (
+            SELECT slot_id,
+                   dsp_slot_id,
+                   channel_id,
+                   dsp_id,
+                   sum(uni_show_smt) AS show_smt
+            FROM web_report_mat AS wrm
+            WHERE time_hour BETWEEN CONCAT(#{timeHour}, '00')
+                      AND CONCAT(#{timeHour}, '23')
+            GROUP BY slot_id,
+                     dsp_slot_id,
+                     channel_id,
+                     dsp_id
+        ) AS wrm ON wrm.slot_id = wsf.slot_id
+            AND wrm.dsp_slot_id = wsf.dsp_slot_id
+                 INNER JOIN web_user_channel AS wuc ON wuc.channel_id = wrm.channel_id
+                 INNER JOIN web_user_dsp AS wud ON wud.dsp_id = wrm.dsp_id
+                 INNER JOIN web_slot_info AS wsi ON wsi.slot_id = wrm.slot_id
+                 INNER JOIN web_slot_dsp AS wsd ON wsd.dsp_slot_id = wrm.dsp_slot_id
+        WHERE wsf.delivery_status = 0
+    </select>
+    <select id="getSlotOrder" resultType="java.lang.Integer">
+        SELECT MAX(slot_order)
+        FROM web_slot_flow
+        WHERE slot_id = #{slotId}
+    </select>
+    <select id="dspSlotOneFlowSet"
+            resultType="com.dezhong.adx.admin.controller.bean.res.slot.DspSlotOneFlowSetRes">
+        SELECT
+        wsf.flow_id AS flowId,
+        wuc.channel_name AS channelName,
+        wsi.slot_name AS slotName,
+        wsi.channel_id AS channelId,
+        wsi.slot_id AS slotId,
+        wsf.flow_size AS flowSize,
+        wsf.flow_type AS flowType,
+        wsf.is_evenly AS isEvenly,
+        wsf.start_time AS startTime,
+        wsf.end_time AS endTime,
+        wsf.put_time AS putTime,
+        wsf.slot_order AS slotOrder,
+        wsf.channel_bidfloor AS channelBidfloor,
+        wsf.delivery_status AS deliveryStatus,
+        wsf.profit_rate AS profitRate,
+        wsf.divided_into AS dividedInto,
+        wsf.deduction AS deduction,
+        wsf.request_limits AS requestLimits,
+        wsf.sort AS sort,
+        wsf.dsp_bidfloor AS dspBidfloor,
+        wsf.auto_price AS autoPrice,
+        wsf.qps AS qps,
+        wsf.handlers AS handlers,
+        wsf.phone_brand AS phoneBrand,
+        wsf.keyword AS keyword,
+        wsf.specific_area AS specificArea,
+        wsf.area_id AS areaId,
+        wsf.second_hand_size AS secondHandSize,
+        wsf.rta_status AS rtaStatus,
+        wsf.frequency_control_status AS frequencyControlStatus
+        FROM web_slot_flow AS wsf
+        LEFT JOIN web_slot_info AS wsi ON wsf.slot_id = wsi.slot_id
+        LEFT JOIN web_user_channel AS wuc ON wsi.channel_id = wuc.channel_id
+        <where>
+            <if test="req.slotId != null">
+                wsf.slot_id = #{req.slotId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND wsf.dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.channelId != null">
+                AND wsi.channel_id = #{req.channelId}
+            </if>
+            <if test="req.deliveryStatus != null">
+                AND wsf.delivery_status = #{req.deliveryStatus}
+            </if>
+        </where>
+        ORDER BY wsf.sort DESC ,wsf.delivery_status ASC,wsf.flow_id DESC
+    </select>
+    <select id="matchingTrafficSetDsp"
+            resultType="com.dezhong.adx.admin.controller.bean.res.slot.MatchingTrafficSetRes">
+        SELECT wsf.slot_id       AS slotId,
+               wsf.dsp_slot_id   AS dspSlotId,
+               wsf.flow_size     AS flowSize,
+               wrd.show_smt      AS showSmt,
+               wuc.channel_name  AS channelName,
+               wsi.slot_name     AS slotName,
+               wud.dsp_name      AS dspName,
+               wsd.dsp_slot_name AS dspSlotName,
+               wsd.dsp_id AS dspId,
+               wuc.channel_id AS channelId
+        FROM web_slot_flow AS wsf
+                 INNER JOIN (
+            SELECT slot_id,
+                   dsp_slot_id,
+                   channel_id,
+                   dsp_id,
+                   sum(uni_aie_smt) AS show_smt
+            FROM web_report_dist AS wrd
+            WHERE time_hour BETWEEN CONCAT(#{timeHour}, '00')
+                      AND CONCAT(#{timeHour}, '23')
+            GROUP BY slot_id,
+                     dsp_slot_id,
+                     channel_id,
+                     dsp_id
+        ) AS wrd ON wrd.slot_id = wsf.slot_id
+            AND wrd.dsp_slot_id = wsf.dsp_slot_id
+                 INNER JOIN web_user_channel AS wuc ON wuc.channel_id = wrd.channel_id
+                 INNER JOIN web_user_dsp AS wud ON wud.dsp_id = wrd.dsp_id
+                 INNER JOIN web_slot_info AS wsi ON wsi.slot_id = wrd.slot_id
+                 INNER JOIN web_slot_dsp AS wsd ON wsd.dsp_slot_id = wrd.dsp_slot_id
+        WHERE wsf.delivery_status = 0
+    </select>
+
+
+    <update id="updateFlowDeliveryStatus">
+        UPDATE web_slot_flow SET delivery_status = 1, handlers = '系统关闭(长期无投放)' WHERE slot_id IN
+        <foreach collection="slotIdList" item="slotId" index="index" open="(" close=")" separator=",">
+            #{slotId}
+        </foreach>
+    </update>
+    <update id="updateFlowStopStatus">
+        UPDATE web_slot_flow SET delivery_status = 1, handlers = '系统关闭(带包名)'
+        <where>
+            <if test="dspSlotIds != null and dspSlotIds != ''">
+                dsp_slot_id IN (${dspSlotIds})
+            </if>
+            <if test="slotId != null">
+                AND slot_id = #{slotId}
+            </if>
+        </where>
+    </update>
+    <update id="updateStopStatus">
+        UPDATE web_slot_flow SET delivery_status = 1, handlers = #{reason} WHERE slot_id = #{slotId} AND dsp_slot_id = #{dspSlotId}
+    </update>
+
+</mapper>

@@ -1,13 +1,13 @@
 package com.adx.rtb;
 
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-
-@SpringBootApplication
+/**
+ * 保留入口类以兼容历史启动脚本，实际运行的 Spring Boot 主类为
+ * {@link com.dezhong.adx.rtb.AdxRtbApplication}.
+ */
 public class RtbApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(RtbApplication.class, args);
+        com.dezhong.adx.rtb.AdxRtbApplication.main(args);
     }
 }
 

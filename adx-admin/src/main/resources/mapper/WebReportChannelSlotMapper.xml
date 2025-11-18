@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.WebReportChannelSlotMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.WebReportChannelSlot" id="WebReportChannelSlotMap">
+        <result property="timeHour" column="time_hour" jdbcType="INTEGER"/>
+        <result property="channelId" column="channel_id" jdbcType="INTEGER"/>
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="reqSmt" column="req_smt" jdbcType="INTEGER"/>
+        <result property="resSmt" column="res_smt" jdbcType="INTEGER"/>
+        <result property="winSmt" column="win_smt" jdbcType="INTEGER"/>
+        <result property="uniWinSmt" column="uni_win_smt" jdbcType="INTEGER"/>
+        <result property="showSmt" column="show_smt" jdbcType="INTEGER"/>
+        <result property="uniShowSmt" column="uni_show_smt" jdbcType="INTEGER"/>
+        <result property="clkSmt" column="clk_smt" jdbcType="INTEGER"/>
+        <result property="uniClkSmt" column="uni_clk_smt" jdbcType="INTEGER"/>
+        <result property="dpSmt" column="dp_smt" jdbcType="INTEGER"/>
+        <result property="adsSmt" column="ads_smt" jdbcType="INTEGER"/>
+        <result property="adeSmt" column="ade_smt" jdbcType="INTEGER"/>
+        <result property="aisSmt" column="ais_smt" jdbcType="INTEGER"/>
+        <result property="aieSmt" column="aie_smt" jdbcType="INTEGER"/>
+        <result property="reqDuration" column="req_duration" jdbcType="INTEGER"/>
+        <result property="bidPrice" column="bid_price" jdbcType="INTEGER"/>
+        <result property="basePrice" column="base_price" jdbcType="INTEGER"/>
+        <result property="realBidPrice" column="real_bid_price" jdbcType="INTEGER"/>
+        <result property="auctionPrice" column="auction_price" jdbcType="INTEGER"/>
+        <result property="mark" column="mark" jdbcType="INTEGER"/>
+        <result property="bidDspPrice" column="bid_dsp_price" jdbcType="INTEGER"/>
+        <result property="winPrice" column="win_price" jdbcType="INTEGER"/>
+        <result property="planId" column="plan_id" jdbcType="INTEGER"/>
+        <result property="creativeId" column="creative_id" jdbcType="INTEGER"/>
+        <result property="timeoutNumber" column="timeout_number" jdbcType="INTEGER"/>
+        <result property="deeplinkNumber" column="deeplink_number" jdbcType="INTEGER"/>
+        <result property="timeMinute" column="time_minute" jdbcType="INTEGER"/>
+        <result property="dpClkSmt" column="dp_clk_smt" jdbcType="INTEGER"/>
+        <result property="realReq" column="real_req" jdbcType="INTEGER"/>
+    </resultMap>
+    <select id="groupData" resultType="com.dezhong.adx.admin.dao.entity.WebReportChannelSlot">
+         SELECT
+               `time_hour`,
+               `channel_id`,
+               `slot_id`,
+               `time_minute`,
+               IFNULL(SUM(`req_smt`), 0)         AS `req_smt`,
+               IFNULL(SUM(`res_smt`), 0)         AS `res_smt`,
+               IFNULL(SUM(`win_smt`), 0)         AS `win_smt`,
+               IFNULL(SUM(`uni_win_smt`), 0)     AS `uni_win_smt`,
+               IFNULL(SUM(`show_smt`), 0)        AS `show_smt`,
+               IFNULL(SUM(`uni_show_smt`), 0)    AS `uni_show_smt`,
+               IFNULL(SUM(`clk_smt`), 0)         AS `clk_smt`,
+               IFNULL(SUM(`uni_clk_smt`), 0)     AS `uni_clk_smt`,
+               IFNULL(SUM(`dp_smt`), 0)          AS `dp_smt`,
+               IFNULL(SUM(`ads_smt`), 0)         AS `ads_smt`,
+               IFNULL(SUM(`ade_smt`), 0)         AS `ade_smt`,
+               IFNULL(SUM(`ais_smt`), 0)         AS `ais_smt`,
+               IFNULL(SUM(`aie_smt`), 0)         AS `aie_smt`,
+               IFNULL(SUM(`bid_price`), 0)       AS `bid_price`,
+               IFNULL(SUM(`base_price`), 0)      AS `base_price`,
+               IFNULL(SUM(`real_bid_price`), 0)  AS `real_bid_price`,
+               IFNULL(SUM(`auction_price`), 0)   AS `auction_price`,
+               IFNULL(SUM(`win_price`), 0)       AS `win_price`,
+               IFNULL(SUM(`bid_dsp_price`), 0)   AS `bid_dsp_price`,
+               IFNULL(SUM(`req_duration`), 0)    AS `req_duration`,
+               IFNULL(SUM(`timeout_number`), 0)  AS `timeout_number`,
+               IFNULL(SUM(`deeplink_number`), 0) AS `deeplink_number`,
+               IFNULL(SUM(`dp_clk_smt`), 0)      AS `dpClkSmt`,
+               IFNULL(SUM(`real_req`), 0)        AS `real_req`,
+               IFNULL(SUM(`real_res`), 0)        AS `real_res`,
+               1                                 AS `mark`
+        FROM web_report_channel_slot
+        WHERE mark = #{mark}
+        AND time_hour &lt;= #{groupTime}
+        GROUP BY slot_id,
+                 time_hour
+    </select>
+
+
+    <select id="groupDataByMinute" resultType="com.dezhong.adx.admin.dao.entity.WebReportChannelSlot">
+          SELECT
+               `time_hour`,
+               `channel_id`,
+               `slot_id`,
+               `time_minute`,
+               IFNULL(SUM(`req_smt`), 0)         AS `req_smt`,
+               IFNULL(SUM(`res_smt`), 0)         AS `res_smt`,
+               IFNULL(SUM(`win_smt`), 0)         AS `win_smt`,
+               IFNULL(SUM(`uni_win_smt`), 0)     AS `uni_win_smt`,
+               IFNULL(SUM(`show_smt`), 0)        AS `show_smt`,
+               IFNULL(SUM(`uni_show_smt`), 0)    AS `uni_show_smt`,
+               IFNULL(SUM(`clk_smt`), 0)         AS `clk_smt`,
+               IFNULL(SUM(`uni_clk_smt`), 0)     AS `uni_clk_smt`,
+               IFNULL(SUM(`dp_smt`), 0)          AS `dp_smt`,
+               IFNULL(SUM(`ads_smt`), 0)         AS `ads_smt`,
+               IFNULL(SUM(`ade_smt`), 0)         AS `ade_smt`,
+               IFNULL(SUM(`ais_smt`), 0)         AS `ais_smt`,
+               IFNULL(SUM(`aie_smt`), 0)         AS `aie_smt`,
+               IFNULL(SUM(`bid_price`), 0)       AS `bid_price`,
+               IFNULL(SUM(`base_price`), 0)      AS `base_price`,
+               IFNULL(SUM(`real_bid_price`), 0)  AS `real_bid_price`,
+               IFNULL(SUM(`auction_price`), 0)   AS `auction_price`,
+               IFNULL(SUM(`win_price`), 0)       AS `win_price`,
+               IFNULL(SUM(`bid_dsp_price`), 0)   AS `bid_dsp_price`,
+               IFNULL(SUM(`req_duration`), 0)    AS `req_duration`,
+               IFNULL(SUM(`timeout_number`), 0)  AS `timeout_number`,
+               IFNULL(SUM(`deeplink_number`), 0) AS `deeplink_number`,
+               IFNULL(SUM(`dp_clk_smt`), 0)      AS `dpClkSmt`,
+               IFNULL(SUM(`real_req`), 0)        AS `real_req`,
+               IFNULL(SUM(`real_res`), 0)        AS `real_res`,
+               0                                 AS `mark`
+        FROM web_report_channel_slot
+        WHERE mark = #{mark}
+        AND time_minute = #{groupTime}
+        GROUP BY slot_id,
+                 time_hour
+    </select>
+
+    <select id="selectChannelRealReportList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetChannelRealReportRes">
+        SELECT
+        channel_name,
+        slot_name,
+        stat.*
+        FROM(
+        SELECT
+        <if test="req.showType != null and req.showType == 1">
+            LEFT(wrcs.time_hour,8)  AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 2">
+            LEFT(wrcs.time_hour,10) AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            LEFT(wrcs.time_hour,6) AS timeHour,
+        </if>
+
+        channel_id,
+        slot_id,
+        IFNULL(SUM(wrcs.real_req), 0) AS reqSmt,
+        IFNULL(SUM(wrcs.real_res), 0) AS resSmt,
+        IFNULL(SUM(wrcs.win_smt), 0) AS winSmt,
+        IFNULL(SUM(wrcs.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(wrcs.show_smt), 0) AS showSmt,
+        IFNULL(SUM(wrcs.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(wrcs.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(wrcs.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(wrcs.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(wrcs.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(wrcs.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(wrcs.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(wrcs.aie_smt), 0) AS aieSmt,
+        IFNULL(ROUND(SUM(wrcs.bid_price) / 10000000,2), 0) AS bidPrice,
+        IFNULL(ROUND(SUM(wrcs.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(wrcs.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(wrcs.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(wrcs.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(wrcs.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(wrcs.win_price) / 10000000,2) / sum(wrcs.uni_clk_smt),2), 0) AS cpcPrice,
+        IFNULL(ROUND(SUM( wrcs.real_res ) / SUM( wrcs.real_req )* 100, 2), 0) AS fillingRate,
+        IFNULL(ROUND(SUM( wrcs.uni_clk_smt )/ SUM( wrcs.uni_show_smt )* 100, 2), 0) AS clickRate,
+        IFNULL(ROUND(SUM( wrcs.dp_smt )/ SUM( wrcs.dp_clk_smt )* 100, 2), 0) AS dpRate,
+        IFNULL(ROUND(ROUND(SUM(wrcs.win_price) / 10000000,2) / SUM( wrcs.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        IFNULL( ROUND( SUM( wrcs.uni_show_smt )/ SUM( wrcs.real_res )* 100, 2 ), 0 ) AS showRat,
+        IFNULL(ROUND(SUM(wrcs.uni_win_smt)/ SUM(wrcs.real_res)* 100, 2), 0) AS bidRate, <!-- 新增竞得率 -->
+        IFNULL(ROUND(ROUND(SUM(wrcs.auction_price) / 10000000 , 2) / SUM(wrcs.uni_show_smt) * 1000,2), 0) AS
+        channelEcpm, <!-- 新增渠道ecpm -->
+        IFNULL( ROUND( ROUND( SUM( wrcs.win_price) / 10000000, 2 ) - SUM( wrcs.auction_price ) / 10000000, 2 ), 0 ) AS
+        profit,
+        IFNULL(ROUND(SUM(wrcs.req_duration)/SUM(wrcs.real_res),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(wrcs.deeplink_number) / SUM(wrcs.real_res) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(wrcs.timeout_number) / SUM(wrcs.real_res) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM web_report_channel_slot AS wrcs
+        WHERE
+        wrcs.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+        <if test="req.channelId != null and req.channelId != ''">
+            and wrcs.channel_id = #{req.channelId}
+        </if>
+        <if test="req.slotIdList != null and req.slotIdList != ''">
+            and wrcs.slot_id IN (${req.slotIdList})
+        </if>
+        GROUP BY channel_id,slot_id
+        <if test="req.showType != null and req.showType == 1">
+            ,LEFT(wrcs.time_hour,8)
+        </if>
+        <if test="req.showType != null and req.showType == 2">
+            ,LEFT(wrcs.time_hour,10)
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            ,LEFT(wrcs.time_hour,6)
+        </if>
+        ) AS stat
+        INNER JOIN web_user_channel AS wuc USING (channel_id)
+        INNER JOIN web_slot_info AS ws USING (slot_id)
+    </select>
+    <select id="downSelectChannelRealReportList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.DownChannelRealReportRes">
+        SELECT
+        channel_name,
+        slot_name,
+        stat.*
+        FROM(
+        SELECT
+        <if test="req.showType != null and req.showType == 1">
+            LEFT(wrcs.time_hour,8)  AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 2">
+            LEFT(wrcs.time_hour,10) AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            LEFT(wrcs.time_hour,6) AS timeHour,
+        </if>
+        channel_id,
+        slot_id,
+        IFNULL(SUM(wrcs.real_req), 0) AS reqSmt,
+        IFNULL(SUM(wrcs.real_res), 0) AS resSmt,
+        IFNULL(SUM(wrcs.win_smt), 0) AS winSmt,
+        IFNULL(SUM(wrcs.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(wrcs.show_smt), 0) AS showSmt,
+        IFNULL(SUM(wrcs.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(wrcs.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(wrcs.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(wrcs.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(wrcs.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(wrcs.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(wrcs.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(wrcs.aie_smt), 0) AS aieSmt,
+        IFNULL(ROUND(SUM(wrcs.bid_price) / 10000000,2), 0) AS bidPrice,
+        IFNULL(ROUND(SUM(wrcs.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(wrcs.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(wrcs.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(wrcs.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(wrcs.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(wrcs.win_price) / 10000000,2) / sum(wrcs.uni_clk_smt),2), 0) AS cpcPrice,
+        IFNULL(ROUND(SUM( wrcs.real_res ) / SUM( wrcs.real_req )* 100, 2), 0) AS fillingRate,
+        IFNULL(ROUND(SUM( wrcs.uni_clk_smt )/ SUM( wrcs.uni_show_smt )* 100, 2), 0) AS clickRate,
+        IFNULL(ROUND(SUM( wrcs.dp_smt )/ SUM( wrcs.dp_clk_smt )* 100, 2), 0) AS dpRate,
+        IFNULL(ROUND(ROUND(SUM(wrcs.win_price) / 10000000,2) / SUM( wrcs.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        IFNULL( ROUND( SUM( wrcs.uni_show_smt )/ SUM( wrcs.real_res )* 100, 2 ), 0 ) AS showRat,
+        IFNULL(ROUND(SUM(wrcs.uni_win_smt)/ SUM(wrcs.real_res)* 100, 2), 0) AS bidRate, <!-- 新增竞得率 -->
+        IFNULL(ROUND(ROUND(SUM(wrcs.auction_price) / 10000000 , 2) / SUM(wrcs.uni_show_smt) * 1000,2), 0) AS
+        channelEcpm, <!-- 新增渠道ecpm -->
+        IFNULL( ROUND( ROUND( SUM( wrcs.win_price) / 10000000, 2 ) - SUM( wrcs.auction_price ) / 10000000, 2 ), 0 ) AS
+        profit,
+        IFNULL(ROUND(SUM(wrcs.req_duration)/SUM(wrcs.real_res),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(wrcs.deeplink_number) / SUM(wrcs.real_res) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(wrcs.timeout_number) / SUM(wrcs.real_res) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM web_report_channel_slot AS wrcs
+        WHERE
+        wrcs.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+        <if test="req.channelId != null and req.channelId != ''">
+            and wrcs.channel_id = #{req.channelId}
+        </if>
+        <if test="req.slotIdList != null and req.slotIdList != ''">
+            and wrcs.slot_id IN (${req.slotIdList})
+        </if>
+        GROUP BY channel_id,slot_id
+        <if test="req.showType != null and req.showType == 1">
+            ,LEFT(wrcs.time_hour,8)
+        </if>
+        <if test="req.showType != null and req.showType == 2">
+            ,LEFT(wrcs.time_hour,10)
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            ,LEFT(wrcs.time_hour,6)
+        </if>
+        ) AS stat
+        INNER JOIN web_user_channel AS wuc USING (channel_id)
+        INNER JOIN web_slot_info AS ws USING (slot_id)
+    </select>
+
+</mapper>
+

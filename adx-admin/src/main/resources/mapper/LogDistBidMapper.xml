@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.LogDistBidMapper">
+
+
+    <select id="getCpdAppReportList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetCpdAppReportRes">
+
+        select
+            wuc.channel_name as channelName,
+            wsi.slot_name as slotName,
+            wud.dsp_name as dspName,
+            wsd.dsp_slot_name as dspSlotName,
+            stat.*
+        from
+            (
+                select
+                    <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1)">
+                        LEFT(time_hour_res,8) as reportTime,
+                    </if>
+                    <if test="req.isHour != null and req.isHour == 1">
+                        time_hour_res as reportTime,
+                    </if>
+                    channel_id as channelId,
+                    slot_id as slotId,
+                    dsp_id as dspId,
+                    dsp_slot_id as dspSlotId,
+                    app_name as appName,
+                    app_bundle as appBundle,
+                    sum(uni_show_smt) as uniShowSmt,
+                    sum(uni_ads_smt) as uniAdsSmt,
+                    sum(uni_ade_smt) as uniAdeSmt,
+                    sum(uni_aie_smt) as uniAieSmt,
+                    sum(base_price*0.0000001) as basePrice,
+                    sum(base_price*0.0000001) / sum(uni_ade_smt) as receivePrice,
+                    sum(real_bid_price*0.0000001) as realBidPrice,
+                    sum(real_bid_price*0.0000001) / sum(uni_ade_smt) as knotPrice
+                from log_dist_bid
+                <where>
+                    <if test="req.slotId != null and req.slotId != ''">
+                        AND slot_id = #{req.slotId}
+                    </if>
+                    <if test="req.channelId != null and req.channelId != ''">
+                        AND channel_id = #{req.channelId}
+                    </if>
+                    <if test="req.dspId != null and req.dspId != ''">
+                        AND dsp_id = #{req.dspId}
+                    </if>
+                    <if test="req.dspSlotId != null and req.dspSlotId != ''">
+                        AND dsp_slot_id = #{req.dspSlotId}
+                    </if>
+
+                    <if test="req.appBundle != null and req.appBundle != ''">
+                        AND CONCAT(app_name) LIKE CONCAT('%',#{req.appBundle},'%')  OR CONCAT(app_bundle) LIKE CONCAT('%',#{req.appBundle},'%')
+                    </if>
+
+                    <if test="req.start != null and req.start != '' and req.finish != null and req.finish != ''">
+                        AND time_hour_res BETWEEN CONCAT(#{req.start}, '00') AND CONCAT(#{req.finish}, '23')
+                    </if>
+                </where>
+                group by channel_id,slot_id,dsp_id,dsp_slot_id,app_bundle
+                <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1)">
+                    ,LEFT(time_hour_res,8)
+                </if>
+                <if test="req.isHour != null and req.isHour == 1">
+                    ,time_hour_res
+                </if>
+            )as stat
+            LEFT join web_slot_info as wsi on wsi.slot_id = stat.slotId
+            LEFT join web_user_dsp as wud on wud.dsp_id = stat.dspId
+            LEFT join web_slot_dsp as wsd on wsd.dsp_slot_id = stat.dspSlotId
+            LEFT join web_user_channel as wuc on wuc.channel_id = stat.channelId
+    </select>
+</mapper>

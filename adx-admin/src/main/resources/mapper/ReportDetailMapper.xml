@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ReportDetailMapper">
+    <update id="updateIsRight">
+        UPDATE web_report_detail
+        SET is_right = #{isRight}
+        WHERE report_id IN (${reportIds})
+    </update>
+    <select id="downDetailList" resultType="com.dezhong.adx.admin.controller.bean.res.report.DownDetailListRes">
+        SELECT
+        wrd.report_id AS reportId,
+        wrd.report_date AS reportDate,
+        wsi.channel_id AS channelId,
+        wuc.channel_name AS channelName,
+        wrd.slot_id AS slotId,
+        wsi.slot_name AS slotName,
+        wrd.dsp_id AS dspId,
+        wud.dsp_name AS dspName,
+        wsd.dsp_slot_id AS dspSlotId,
+        wsd.dsp_slot_name AS dspSlotName,
+        wsd.dsp_slot_code AS dspSlotCode,
+        wrd.show_smt AS showSmt,
+        wrd.show_smt_expected AS showSmtExpected,
+        wrd.clk_smt AS clkSmt,
+        wrd.clk_smt_expected AS clkSmtExpected,
+        IFNULL( ROUND( SUM( wrd.expenses ) / 10000000, 2 ), 0 ) AS expenses,
+        IFNULL( ROUND( SUM( wrd.expenses_expected ) / 10000000, 2 ), 0 ) AS expensesExpected,
+        wrd.is_right AS isRight,
+        wrd.settle_way AS settleWay,
+        wrd.remark AS Remark,
+        wsd.tag AS tag
+        FROM
+        web_report_detail wrd
+        INNER JOIN web_slot_info AS wsi ON ( wrd.slot_id = wsi.slot_id )
+        INNER JOIN web_user_channel AS wuc ON ( wsi.channel_id = wuc.channel_id )
+        INNER JOIN web_slot_dsp AS wsd ON ( wrd.dsp_slot_id = wsd.dsp_slot_id )
+        INNER JOIN web_user_dsp AS wud ON ( wrd.dsp_id = wud.dsp_id )
+        <where>
+            <if test="req.channelId != null">
+                wrd.channel_id = #{req.channelId}
+            </if>
+            <if test="req.slotId != null">
+                AND wsi.slot_id = #{req.slotId}
+            </if>
+            <if test="req.dspId != null">
+                AND wrd.dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND wrd.dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.isRight != null">
+                AND wrd.is_right = #{req.isRight}
+            </if>
+            <if test="req.slotTypeId != null">
+                AND wsi.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.settleWay != null">
+                AND wrd.settle_way = #{req.settleWay}
+            </if>
+            <if test="req.reportId != null and req.reportId != ''">
+                AND wrd.report_id IN (${req.reportId})
+                <!--                <foreach collection="req.reportId" item="id" index="index" open="(" close=")" separator=",">-->
+                <!--                    #{id}-->
+                <!--                </foreach>-->
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                <![CDATA[
+                      AND wrd.report_date >= #{req.startTime} AND wrd.report_date <= #{req.endTime}
+                ]]>
+            </if>
+            <if test="req.budget != null">
+                AND FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+        </where>
+        GROUP BY
+        wrd.report_id,
+        wrd.slot_id,
+        wrd.report_date,
+        wsi.slot_name,
+        wuc.channel_name,
+        wrd.show_smt_expected,
+        wrd.clk_smt_expected,
+        wrd.is_right,
+        wrd.remark
+        ORDER BY wrd.show_smt DESC
+    </select>
+
+    <select id="getDetailList" resultType="com.dezhong.adx.admin.controller.bean.res.report.GetDetailListRes">
+        SELECT
+        wrd.report_id AS reportId,
+        wrd.report_date AS reportDate,
+        wsi.channel_id AS channelId,
+        wuc.channel_name AS channelName,
+        wrd.slot_id AS slotId,
+        wsi.slot_name AS slotName,
+        wrd.dsp_id AS dspId,
+        wud.dsp_name AS dspName,
+        wsd.dsp_slot_id AS dspSlotId,
+        wsd.dsp_slot_name AS dspSlotName,
+        wsd.dsp_slot_code AS dspSlotCode,
+        wrd.show_smt AS showSmt,
+        wrd.show_smt_expected AS showSmtExpected,
+        wrd.clk_smt AS clkSmt,
+        wrd.clk_smt_expected AS clkSmtExpected,
+        wrd.settle_way AS settleWay,
+        IFNULL( ROUND( SUM( wrd.expenses ) / 10000000, 4 ), 0 ) AS expenses,
+        IFNULL( ROUND( SUM( wrd.expenses_expected ) / 10000000, 4 ), 0 ) AS expensesExpected,
+        wrd.is_right AS isRight,
+        wrd.remark AS Remark,
+        wrd.set_show_name AS setShowName,
+        wrd.set_show_time AS setShowTime
+        FROM
+        web_report_detail wrd
+        INNER JOIN web_slot_info AS wsi ON ( wrd.slot_id = wsi.slot_id )
+        INNER JOIN web_user_channel AS wuc ON ( wrd.channel_id = wuc.channel_id )
+        INNER JOIN web_slot_dsp AS wsd ON ( wrd.dsp_slot_id = wsd.dsp_slot_id )
+        INNER JOIN web_user_dsp AS wud ON ( wrd.dsp_id = wud.dsp_id )
+        <where>
+            1 = 1
+            <if test="req.channelId != null">
+                AND wsi.channel_id = #{req.channelId}
+            </if>
+            <if test="req.slotId != null">
+                AND wsi.slot_id = #{req.slotId}
+            </if>
+            <if test="req.dspId != null">
+                AND wrd.dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND wrd.dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.isRight != null">
+                AND wrd.is_right = #{req.isRight}
+            </if>
+            <if test="req.slotTypeId != null">
+                AND wsi.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.settleWay != null">
+                AND wrd.settle_way = #{req.settleWay}
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                <![CDATA[
+                      AND wrd.report_date >= #{req.startTime} AND wrd.report_date <= #{req.endTime}
+                ]]>
+            </if>
+            <if test="req.budget != null">
+                AND FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.tag != null and req.tag != ''">
+                AND wsd.tag = #{req.tag}
+            </if>
+        </where>
+        GROUP BY
+        wrd.report_id,
+        wrd.report_date
+        ORDER BY wrd.show_smt DESC
+    </select>
+
+    <select id="mergeDetailData" resultType="com.dezhong.adx.admin.dao.entity.ReportConfluence">
+        SELECT wuc.channel_id                AS channelId,
+               wuc.channel_name              AS channelName,
+               temp.report_date              AS reportDate,
+               temp.slot_id                  AS slotId,
+               SUM(temp.showSmt)             AS showSmt,
+               SUM(temp.showSmtExpected)     AS showSmtExpected,
+               SUM(temp.clkSmt)              AS clkSmt,
+               SUM(temp.clkSmtExpected)      AS clkSmtExpected,
+               SUM(temp.expenses)            AS expenses,
+               SUM(temp.expensesExpected)    AS expensesExpected,
+               SUM(temp.is_right) / count(1) AS isRight
+        FROM (
+                 SELECT IFNULL(SUM(wrd.show_smt), 0)          AS showSmt,
+                        IFNULL(SUM(wrd.show_smt_expected), 0) AS showSmtExpected,
+                        IFNULL(SUM(wrd.clk_smt), 0)           AS clkSmt,
+                        IFNULL(SUM(wrd.clk_smt_expected), 0)  AS clkSmtExpected,
+                        IFNULL(SUM(expenses), 0)              AS expenses,
+                        IFNULL(SUM(expenses_expected), 0)     AS expensesExpected,
+                        channel_id,
+                        is_right,
+                        slot_id,
+                        report_date
+                 FROM web_report_detail AS wrd
+
+                 WHERE channel_id = #{channelId}
+                   AND report_date = #{reportDate}
+
+                 GROUP BY report_date,
+                          channel_id
+             ) AS temp
+                 INNER JOIN web_slot_info AS wsi ON (temp.slot_id = wsi.slot_id)
+                 INNER JOIN web_user_channel AS wuc ON (temp.channel_id = wuc.channel_id)
+
+        GROUP BY temp.report_date,
+                 wuc.channel_id
+    </select>
+
+
+    <select id="listTheAggregationDetail" resultType="com.dezhong.adx.admin.dao.entity.ReportLedger">
+        SELECT LEFT(report_date, 6)              AS reportDate,
+               slot_id                           AS slotId,
+               dsp_slot_id                       AS dspSlotId,
+               app_id                            AS appId,
+               channel_id                        AS channelId,
+               dsp_id                            AS dspId,
+               settle_way                        AS settleWay,
+               IFNULL(SUM(show_smt), 0)          AS showSmt,
+               IFNULL(SUM(show_smt_expected), 0) AS showSmtExpected,
+               IFNULL(SUM(clk_smt), 0)           AS clkSmt,
+               IFNULL(SUM(clk_smt_expected), 0)  AS clkSmtExpected,
+               IFNULL(SUM(down_smt_expected), 0) AS downSmtExpected,
+               IFNULL(SUM(expenses), 0)          AS expenses,
+               IFNULL(SUM(expenses_expected), 0) AS expensesExpected,
+               IFNULL(SUM(income), 0)            AS income,
+               IFNULL(SUM(income_expected), 0)   AS incomeExpected
+        FROM web_report_ledger
+        <where>
+            <if test="reportDate != null and reportDate != 0">
+                LEFT(report_date, 6) = #{reportDate}
+            </if>
+            <if test="req != null and req.startTime != null and req.endTime != null">
+                AND LEFT(report_date, 6) BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req != null and req.synchronousType != null and req.synchronousType lt 4">
+                AND settle_way = #{req.synchronousType}
+            </if>
+            AND is_show = 1
+        </where>
+        GROUP BY LEFT(report_date, 6),
+                 slot_id, dsp_slot_id;
+    </select>
+</mapper>

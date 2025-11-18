@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.SubjectCollectMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.SubjectCollect" id="SubjectCollectMap">
+        <result property="reportId" column="report_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="subjectId" column="subject_id" jdbcType="INTEGER"/>
+        <result property="uniShowSmt" column="uni_show_smt" jdbcType="INTEGER"/>
+        <result property="uniClkSmt" column="uni_clk_smt" jdbcType="INTEGER"/>
+        <result property="awaitIncome" column="await_income" jdbcType="INTEGER"/>
+        <result property="alreadyIncome" column="already_income" jdbcType="INTEGER"/>
+        <result property="remark" column="remark" jdbcType="VARCHAR"/>
+        <result property="isConfirm" column="is_confirm" jdbcType="INTEGER"/>
+    </resultMap>
+    <select id="subjectCollectMerge" resultType="com.dezhong.adx.admin.dao.entity.SubjectCollect">
+        SELECT wsi.subject_id                   AS subjectId,
+               stat.dspId,
+               stat.dspSlotId,
+               stat.timeHour,
+               IFNULL(SUM(stat.uniShowSmt), 0)  AS uniShowSmt,
+               IFNULL(SUM(stat.uniClkSmt), 0)   AS uniClkSmt,
+               IFNULL(SUM(stat.awaitIncome), 0) AS awaitIncome
+        FROM (
+                 SELECT wrm.dsp_id                       AS dspId,
+                        wrm.dsp_slot_id                  AS dspSlotId,
+                        LEFT(wrm.time_hour, 6)           AS timeHour,
+                        IFNULL(SUM(wrm.uni_show_smt), 0) AS uniShowSmt,
+                        IFNULL(SUM(wrm.uni_clk_smt), 0)  AS uniClkSmt,
+                        IFNULL(SUM(wrm.win_price), 0)    AS awaitIncome
+                 FROM web_report_mat AS wrm
+                 WHERE LEFT(wrm.time_hour, 6) = #{time}
+                 GROUP BY wrm.dsp_slot_id,
+                          wrm.dsp_id,
+                          LEFT(wrm.time_hour, 6)) AS stat
+                 INNER JOIN web_slot_dsp AS wsd ON (stat.dspSlotId = wsd.dsp_slot_id)
+                 INNER JOIN web_subject_info AS wsi ON (wsd.subject_id = wsi.subject_id)
+        GROUP BY wsd.subject_id,
+                 stat.timeHour
+        ORDER BY stat.timeHour DESC
+    </select>
+    <select id="getSubjectCollect"
+            resultType="com.dezhong.adx.admin.controller.bean.res.subject.GetSubjectCollectRes">
+        SELECT
+        wud.dsp_name AS dspName,
+        wsi.subject_name AS subjectName,
+        wsc.report_id AS reportId,
+        wsc.time_hour AS timeHour,
+        IFNULL( SUM( wsc.uni_show_smt ), 0 ) AS uniShowSmt,
+        IFNULL( SUM( wsc.uni_clk_smt ), 0 ) AS uniClkSmt,
+        IFNULL( ROUND( SUM( wsc.await_income ) / 10000000, 2 ), 0 ) AS awaitIncome,
+        IFNULL( ROUND( SUM( wsc.already_income ) / 10000000, 2 ), 0 ) AS alreadyIncome,
+        wsc.remark AS remark,
+        wsc.is_confirm AS isConfirm,
+        IFNULL( ROUND( SUM( wsc.invoicing_income ) / 10000000, 2 ), 0 ) AS invoicingIncome,
+        wsc.invoicing_subject AS invoicingSubject,
+        (SELECT subject_name FROM web_subject_info WHERE subject_id = wsc.invoicing_subject) AS invoicingSubjectName,
+        wsc.is_invoicing AS isInvoicing,
+        wsc.payment_date AS paymentDate,
+        wsc.collect_status AS collectStatus,
+        wsc.invoice_type AS invoiceType,
+        wsc.former_name AS formerName
+        FROM web_subject_collect AS wsc
+        INNER JOIN web_subject_info wsi ON ( wsc.subject_id = wsi.subject_id )
+        INNER JOIN web_user_dsp wud ON ( wsc.dsp_id = wud.dsp_id )
+        <where>
+            wsc.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            <if test="req.subjectId != null">
+                AND wsc.subject_id = #{req.subjectId}
+            </if>
+            <if test="req.isConfirm != null">
+                AND wsc.is_confirm = #{req.isConfirm}
+            </if>
+            <if test="req.isInvoicing != null">
+                AND wsc.is_invoicing = #{req.isInvoicing}
+            </if>
+            <if test="req.invoicingSubject != null">
+                AND wsc.invoicing_subject = #{req.invoicingSubject}
+            </if>
+            <if test="req.collectStatus != null">
+                AND wsc.collect_status = #{req.collectStatus}
+            </if>
+            <if test="req.invoiceType != null">
+                AND wsc.invoice_type = #{req.invoiceType}
+            </if>
+            <if test="req.formerName != null and req.formerName != ''">
+                AND wsc.former_name = #{req.formerName}
+            </if>
+        </where>
+        GROUP BY
+        wsc.report_id,
+        wsc.time_hour
+    </select>
+    <select id="downSubjectCollectRes"
+            resultType="com.dezhong.adx.admin.controller.bean.res.subject.DownSubjectCollectRes">
+        SELECT
+        wud.dsp_name AS dspName,
+        wsi.subject_name AS subjectName,
+        wsc.report_id AS reportId,
+        wsc.time_hour AS timeHour,
+        IFNULL( SUM( wsc.uni_show_smt ), 0 ) AS uniShowSmt,
+        IFNULL( SUM( wsc.uni_clk_smt ), 0 ) AS uniClkSmt,
+        IFNULL( ROUND( SUM( wsc.await_income ) / 10000000, 2 ), 0 ) AS awaitIncome,
+        IFNULL( ROUND( SUM( wsc.already_income ) / 10000000, 2 ), 0 ) AS alreadyIncome,
+        wsc.remark AS remark,
+        wsc.is_confirm AS isConfirm,
+        IFNULL( ROUND( SUM( wsc.invoicing_income ) / 10000000, 2 ), 0 ) AS invoicingIncome,
+        (SELECT subject_name FROM web_subject_info WHERE subject_id = wsc.invoicing_subject) AS invoicingSubject,
+        wsc.is_invoicing AS isInvoicing,
+        wsc.payment_date AS paymentDate,
+        wsc.collect_status AS collectStatus,
+        wsc.invoice_type AS invoiceType,
+        wsc.former_name AS formerName
+        FROM web_subject_collect AS wsc
+        INNER JOIN web_subject_info wsi ON ( wsc.subject_id = wsi.subject_id )
+        INNER JOIN web_user_dsp wud ON ( wsc.dsp_id = wud.dsp_id )
+        <where>
+            wsc.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            <if test="req.subjectId != null">
+                AND wsc.subject_id = #{req.subjectId}
+            </if>
+            <if test="req.isConfirm != null">
+                AND wsc.is_confirm = #{req.isConfirm}
+            </if>
+            <if test="req.isInvoicing != null">
+                AND wsc.is_invoicing = #{req.isInvoicing}
+            </if>
+            <if test="req.invoicingSubject != null">
+                AND wsc.invoicing_subject = #{req.invoicingSubject}
+            </if>
+        </where>
+        GROUP BY
+        wsc.report_id,
+        wsc.time_hour
+    </select>
+
+</mapper>
+

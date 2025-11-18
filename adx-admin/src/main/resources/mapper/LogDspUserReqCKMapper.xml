@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.LogDspUserReqCKMapper">
+    <insert id="addLogDspUserReq">
+        INSERT INTO `log_dsp_user_req`(`req_time`,`user_id`,`dsp_id`,`dsp_slot_id`,`is_fill`,`req_count`)
+                VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            toDateTime64(#{item.reqTime},3),#{item.userId},#{item.dspId},#{item.dspSlotId},#{item.isFill},#{item.reqCount}
+            )
+        </foreach>
+    </insert>
+</mapper>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title>UA 预警</title>
+    <style>
+        table {
+            border-collapse: collapse;
+            width: 800px;
+            text-align: center;
+        }
+
+        table, td, th {
+            border: 1px solid black;
+        }
+    </style>
+</head>
+<body>
+<h3>UA 请求和上报不一致</h3>
+<table>
+    <tbody>
+    <tr>
+        <th>渠道名称</th>
+        <th>广告位编号</th>
+        <th>广告位名称</th>
+        <th>数量</th>
+    </tr>
+    <tr th:each="item : ${escalation}">
+        <td th:text="${item.channelName}"></td>
+        <td th:text="${item.slotId}"></td>
+        <td th:text="${item.slotName}"></td>
+        <td th:text="${item.quantity}"></td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

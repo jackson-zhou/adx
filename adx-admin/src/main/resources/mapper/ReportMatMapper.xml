@@ -1,0 +1,2448 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ReportMatMapper">
+    <insert id="copyBidLog">
+        INSERT INTO log_bid_temp
+        SELECT * FROM log_bid WHERE time_hour_res = #{time}
+        <if test="type != null and type != 1">
+            and uni_show_smt = 1
+        </if>
+        <if test="type != null and type != 2">
+            and uni_clk_smt = 1
+        </if>
+    </insert>
+    <delete id="deleteBidLog">
+        TRUNCATE TABLE log_bid_temp
+    </delete>
+
+
+    <select id="getChannelReportList" resultType="com.dezhong.adx.admin.controller.bean.res.report.GetChannelReportRes">
+        SELECT
+        channel_name,
+        dsp_name,
+        slot_name,
+        dsp_slot_name,
+        stat.*
+        FROM (
+        SELECT
+
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            time_hour AS reportTime,
+        </if>
+
+
+        channel_id,
+        dsp_id,
+        slot_id,
+        dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(wrm.res_smt), 0) AS resSmt,
+        IFNULL(SUM(wrm.effective_res_smt), 0) AS effectiveResSmt,
+        IFNULL(SUM(wrm.win_smt), 0) AS winSmt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(wrm.show_smt), 0) AS showSmt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aieSmt,
+        IFNULL(SUM(wrm.dau_req_smt),0) AS dauSlotReqSmt,
+        IFNULL(ROUND(SUM(wrm.bid_price) / 10000000,2), 0) AS bidPrice,
+        IFNULL(ROUND(SUM(wrm.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(wrm.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(wrm.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(wrm.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(wrm.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / sum(wrm.uni_clk_smt),2), 0) AS cpcPrice,
+        IFNULL(ROUND(SUM( wrm.res_smt ) / SUM( wrm.req_smt )* 100, 2), 0) AS fillingRate,
+        IFNULL(ROUND(SUM( wrm.effective_res_smt ) / SUM( wrm.req_smt )* 100, 2), 0) AS effectiveFillingRate,
+        IFNULL(ROUND(SUM( wrm.uni_clk_smt )/ SUM( wrm.uni_show_smt )* 100, 2), 0) AS clickRate,
+        IFNULL(ROUND(SUM( wrm.dp_smt )/ SUM( wrm.dp_clk_smt )* 100, 2), 0) AS dpRate,
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / SUM( wrm.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        IFNULL( ROUND( SUM( wrm.uni_show_smt )/ SUM( wrm.res_smt )* 100, 2 ), 0 ) AS showRat,
+        IFNULL( ROUND( SUM( wrm.uni_show_smt )/ SUM( wrm.effective_res_smt )* 100, 2 ), 0 ) AS effectiveShowRat,
+        IFNULL(ROUND(SUM(wrm.uni_win_smt)/ SUM(wrm.res_smt)* 100, 2), 0) AS bidRate, <!-- 新增竞得率 -->
+        IFNULL(ROUND(ROUND(SUM(wrm.auction_price) / 10000000 , 2) / SUM(wrm.uni_show_smt) * 1000,2), 0) AS
+        channelEcpm, <!-- 新增渠道ecpm -->
+        IFNULL( ROUND( ROUND( SUM( wrm.win_price) / 10000000, 2 ) - SUM( wrm.auction_price ) / 10000000, 2 ), 0 ) AS
+        profit,
+        IFNULL(ROUND(SUM(wrm.req_duration)/SUM(wrm.res_smt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(wrm.deeplink_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(wrm.timeout_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM web_report_mat${year} AS wrm
+        WHERE
+        wrm.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+        <if test="req.channelId != null and req.channelId != ''">
+            and wrm.channel_id = #{req.channelId}
+        </if>
+        <if test="req.dspId != null">
+            and wrm.dsp_id=#{req.dspId}
+        </if>
+        <if test="req.slotIdList != null and req.slotIdList != ''">
+            and wrm.slot_id IN (${req.slotIdList})
+        </if>
+        <if test="req.dspSlotIdList != null and req.dspSlotIdList != ''">
+            and wrm.dsp_slot_id IN (${req.dspSlotIdList})
+        </if>
+        <if test="req.timeHour != null and req.timeHour != ''">
+            and wrm.time_hour = #{req.timeHour}
+        </if>
+        GROUP BY channel_id
+        <if test="req.tag == null">
+            ,dsp_id,slot_id
+        </if>
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            ,time_hour
+        </if>
+        ) AS stat
+        INNER JOIN web_user_channel AS wuc USING (channel_id)
+        INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        INNER JOIN web_slot_info AS ws USING (slot_id)
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        )
+        <if test="req.appType != null">
+            INNER JOIN web_app_info AS wai ON ( wai.app_id = LEFT(slot_id, 5) AND wai.app_type = #{req.appType} )
+            <!-- AND wsd.app_type = #{req.appType} -->
+        </if>
+        <where>
+            <if test="req.budget != null and req.budget != ''">
+                FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.slotTypeId != null and req.slotTypeId != 0">
+                AND ws.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.dspSlotCode != null and req.dspSlotCode != ''">
+                AND CONCAT(wsd.dsp_slot_code) LIKE CONCAT('%', #{req.dspSlotCode}, '%')
+            </if>
+            <!--            <if test="req.slotIdOrDspCode != null and req.slotIdOrDspCode != ''">-->
+            <!--                AND CONCAT(ws.slot_id, wsd.dsp_slot_code) LIKE CONCAT('%', #{req.slotIdOrDspCode}, '%')-->
+            <!--            </if>-->
+        </where>
+    </select>
+
+    <select id="groupCpmReport" resultType="com.dezhong.adx.admin.dao.entity.ReportMat">
+        SELECT `time_hour`,
+               `channel_id`,
+               `dsp_id`,
+               `app_id`,
+               `slot_id`,
+               `dsp_slot_id`,
+               IFNULL(SUM(`req_smt`), 0)              AS `req_smt`,
+               IFNULL(SUM(`res_smt`), 0)              AS `res_smt`,
+               IFNULL(SUM(`win_smt`), 0)              AS `win_smt`,
+               IFNULL(SUM(`uni_win_smt`), 0)          AS `uni_win_smt`,
+               IFNULL(SUM(`show_smt`), 0)             AS `show_smt`,
+               IFNULL(SUM(`uni_show_smt`), 0)         AS `uni_show_smt`,
+               IFNULL(SUM(`clk_smt`), 0)              AS `clk_smt`,
+               IFNULL(SUM(`uni_clk_smt`), 0)          AS `uni_clk_smt`,
+               IFNULL(SUM(`dp_smt`), 0)               AS `dp_smt`,
+               IFNULL(SUM(`ads_smt`), 0)              AS `ads_smt`,
+               IFNULL(SUM(`ade_smt`), 0)              AS `ade_smt`,
+               IFNULL(SUM(`ais_smt`), 0)              AS `ais_smt`,
+               IFNULL(SUM(`aie_smt`), 0)              AS `aie_smt`,
+               IFNULL(SUM(`bid_price`), 0)            AS `bid_price`,
+               IFNULL(SUM(`base_price`), 0)           AS `base_price`,
+               IFNULL(SUM(`real_bid_price`), 0)       AS `real_bid_price`,
+               IFNULL(SUM(`auction_price`), 0)        AS `auction_price`,
+               IFNULL(SUM(`win_price`), 0)            AS `win_price`,
+               IFNULL(SUM(`bid_dsp_price`), 0)        AS `bid_dsp_price`,
+               IFNULL(SUM(`req_duration`), 0)         AS `req_duration`,
+               IFNULL(SUM(`timeout_number`), 0)       AS `timeout_number`,
+               IFNULL(SUM(`deeplink_number`), 0)      AS `deeplink_number`,
+               IFNULL(SUM(`dp_clk_smt`), 0)           AS `dpClkSmt`,
+               1                                      AS `mark`,
+               IFNULL(SUM(`dau_req_smt`), 0)          AS dauReqSmt,
+               IFNULL(SUM(`dau_dsp_slot_req_smt`), 0) AS dauDspSlotReqSmt,
+               IFNULL(SUM(`dau_slot_req_smt`), 0)     AS dauSlotReqSmt,
+               IFNULL(SUM(`effective_res_smt`), 0)    AS effectiveResSmt,
+               dau_conf_id
+
+        FROM web_report_mat
+        WHERE mark = #{mark}
+          AND time_hour &lt;= #{groupTime}
+        GROUP BY time_hour,
+                 channel_id,
+                 dsp_id,
+                 app_id,
+                 slot_id,
+                 dsp_slot_id,
+                 dau_conf_id
+    </select>
+
+    <select id="groupCpmReportA" resultType="com.dezhong.adx.admin.dao.entity.ReportMat">
+        SELECT `time_hour`,
+               `channel_id`,
+               `dsp_id`,
+               `app_id`,
+               `slot_id`,
+               `dsp_slot_id`,
+               IFNULL(SUM(`req_smt`), 0)        AS `req_smt`,
+               IFNULL(SUM(`res_smt`), 0)        AS `res_smt`,
+               IFNULL(SUM(`win_smt`), 0)        AS `win_smt`,
+               IFNULL(SUM(`uni_win_smt`), 0)    AS `uni_win_smt`,
+               IFNULL(SUM(`show_smt`), 0)       AS `show_smt`,
+               IFNULL(SUM(`uni_show_smt`), 0)   AS `uni_show_smt`,
+               IFNULL(SUM(`clk_smt`), 0)        AS `clk_smt`,
+               IFNULL(SUM(`uni_clk_smt`), 0)    AS `uni_clk_smt`,
+               IFNULL(SUM(`dp_smt`), 0)         AS `dp_smt`,
+               IFNULL(SUM(`ads_smt`), 0)        AS `ads_smt`,
+               IFNULL(SUM(`ade_smt`), 0)        AS `ade_smt`,
+               IFNULL(SUM(`ais_smt`), 0)        AS `ais_smt`,
+               IFNULL(SUM(`aie_smt`), 0)        AS `aie_smt`,
+               IFNULL(SUM(`bid_price`), 0)      AS `bid_price`,
+               IFNULL(SUM(`base_price`), 0)     AS `base_price`,
+               IFNULL(SUM(`real_bid_price`), 0) AS `real_bid_price`,
+               IFNULL(SUM(`auction_price`), 0)  AS `auction_price`,
+               IFNULL(SUM(`win_price`), 0)      AS `win_price`,
+               IFNULL(SUM(`bid_dsp_price`), 0)  AS `bid_dsp_price`,
+               IFNULL(SUM(`req_duration`), 0)   AS `req_duration`,
+               10                               AS `mark`
+        FROM web_report_mat
+        WHERE mark = #{mark}
+          AND time_hour &lt;= #{groupTime}
+        GROUP BY time_hour,
+                 channel_id,
+                 dsp_id,
+                 app_id,
+                 slot_id,
+                 dsp_slot_id
+    </select>
+    <select id="groupCpmReportMinute" resultType="com.dezhong.adx.admin.dao.entity.ReportMat">
+        SELECT `time_hour`,
+               `channel_id`,
+               `dsp_id`,
+               `app_id`,
+               `slot_id`,
+               `dsp_slot_id`,
+               IFNULL(SUM(`req_smt`), 0)              AS `req_smt`,
+               IFNULL(SUM(`res_smt`), 0)              AS `res_smt`,
+               IFNULL(SUM(`win_smt`), 0)              AS `win_smt`,
+               IFNULL(SUM(`uni_win_smt`), 0)          AS `uni_win_smt`,
+               IFNULL(SUM(`show_smt`), 0)             AS `show_smt`,
+               IFNULL(SUM(`uni_show_smt`), 0)         AS `uni_show_smt`,
+               IFNULL(SUM(`clk_smt`), 0)              AS `clk_smt`,
+               IFNULL(SUM(`uni_clk_smt`), 0)          AS `uni_clk_smt`,
+               IFNULL(SUM(`dp_smt`), 0)               AS `dp_smt`,
+               IFNULL(SUM(`ads_smt`), 0)              AS `ads_smt`,
+               IFNULL(SUM(`ade_smt`), 0)              AS `ade_smt`,
+               IFNULL(SUM(`ais_smt`), 0)              AS `ais_smt`,
+               IFNULL(SUM(`aie_smt`), 0)              AS `aie_smt`,
+               IFNULL(SUM(`bid_price`), 0)            AS `bid_price`,
+               IFNULL(SUM(`base_price`), 0)           AS `base_price`,
+               IFNULL(SUM(`real_bid_price`), 0)       AS `real_bid_price`,
+               IFNULL(SUM(`auction_price`), 0)        AS `auction_price`,
+               IFNULL(SUM(`win_price`), 0)            AS `win_price`,
+               IFNULL(SUM(`bid_dsp_price`), 0)        AS `bid_dsp_price`,
+               IFNULL(SUM(`req_duration`), 0)         AS `req_duration`,
+               IFNULL(SUM(`timeout_number`), 0)       AS `timeout_number`,
+               IFNULL(SUM(`deeplink_number`), 0)      AS `deeplink_number`,
+               IFNULL(SUM(`dp_clk_smt`), 0)           AS `dpClkSmt`,
+               0                                      AS `mark`,
+               creative_id                            AS creativeId,
+               IFNULL(SUM(`dau_req_smt`), 0)          AS dauReqSmt,
+               IFNULL(SUM(`dau_dsp_slot_req_smt`), 0) AS dauDspSlotReqSmt,
+               IFNULL(SUM(`dau_slot_req_smt`), 0)     AS dauSlotReqSmt,
+               IFNULL(SUM(`effective_res_smt`), 0)    AS effectiveResSmt,
+               dau_conf_id
+        FROM web_report_mat_temp
+        WHERE mark = #{mark}
+          AND create_time &lt;= #{groupTime}
+        GROUP BY time_hour,
+                 slot_id,
+                 dsp_slot_id,
+                 creative_id,
+                 dau_conf_id
+    </select>
+
+    <delete id="delGroupCpmReportMinute">
+        delete
+        from web_report_mat_temp
+        where mark = 0
+          and create_time &lt;= #{groupTime}
+    </delete>
+
+    <select id="getChannelDashboard"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetChannelDashboardDetailRes">
+        SELECT report_date AS time, IFNUll(SUM(income), 0) AS copy, IFNUll(SUM(income), 0) AS income
+        FROM web_report_channel
+        WHERE report_date BETWEEN #{startTime} AND #{endTime}
+          AND channel_id = #{channelId}
+        GROUP BY report_date
+    </select>
+    <select id="getChannelTotalIncome" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(income), 0)
+        FROM web_report_channel
+        WHERE channel_id = #{channelId}
+    </select>
+    <select id="getChannelReportTimePeriod"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.BaseChannelReportRes">
+        SELECT report_date                                                        AS reportTime,
+               IFNULL(SUM(show_smt), 0)                                           AS showSmt,
+               IFNULL(SUM(clk_smt), 0)                                            AS clkSmt,
+               IFNULL(SUM(down_smt), 0)                                           AS downSmt,
+               IFNULL(ROUND(SUM(clk_smt) / SUM(show_smt) * 100, 2), 0)            AS clickRate,
+               IFNULL(ROUND(SUM(income) / 10000000 / SUM(show_smt) * 1000, 2), 0) AS ecpm,
+               IFNULL(ROUND(SUM(income) / 10000000, 2), 0)                        AS income
+        FROM web_report_channel
+        WHERE channel_id = #{channelId}
+          AND report_date BETWEEN #{req.startTime} AND #{req.endTime}
+        GROUP BY report_date
+    </select>
+
+
+    <select id="getDspReportList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetDspReportRes">
+        SELECT
+        dsp_slot_name as dspSlotName,
+        wsd.tag AS tag,
+        dsp_name AS dspName,
+        dsp_slot_code AS dspSlotCode,
+        CASE wsd.slot_type_id WHEN 1 THEN '横幅' WHEN 2 THEN '开屏' WHEN 3 THEN '插屏' WHEN 4 THEN '原生' ELSE '视频' END AS
+        slotType,
+        stat.*
+        FROM (
+        SELECT
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            wrm.time_hour AS reportTime,
+        </if>
+        dsp_id,
+        dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(wrm.effective_res_smt), 0) AS effectiveResSmt,
+        IFNULL(SUM(wrm.res_smt), 0) AS resSmt,
+        IFNULL(SUM(wrm.win_smt), 0) AS winSmt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(wrm.show_smt), 0) AS showSmt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aieSmt,
+        IFNULL(SUM(wrm.dau_dsp_slot_req_smt), 0) AS dauDspSlotReqSmt,
+        IFNULL(ROUND(SUM(wrm.bid_price) / 10000000,2), 0) AS bidPrice,
+        IFNULL(ROUND(SUM(wrm.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(wrm.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(wrm.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(wrm.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(wrm.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / sum(wrm.uni_clk_smt),2), 0) AS cpcPrice,
+        IFNULL(ROUND(SUM( wrm.res_smt ) / SUM( wrm.req_smt )* 100, 2), 0) AS fillingRate,
+        IFNULL(ROUND(SUM( wrm.effective_res_smt ) / SUM( wrm.req_smt )* 100, 2), 0) AS effectiveFillingRate,
+        IFNULL(ROUND(SUM( wrm.uni_clk_smt )/ SUM( wrm.uni_show_smt )* 100, 2), 0) AS clickRate,
+        IFNULL(ROUND(SUM( wrm.dp_smt )/ SUM( wrm.dp_clk_smt )* 100, 2), 0) AS dpRate,
+        IFNULL( ROUND( SUM( wrm.uni_show_smt )/ SUM( wrm.res_smt )* 100, 2 ), 0 ) AS showRat,
+        IFNULL( ROUND( SUM( wrm.uni_show_smt )/ SUM( wrm.effective_res_smt )* 100, 2 ), 0 ) AS effectiveShowRat,
+        IFNULL(ROUND(SUM(wrm.uni_win_smt)/ SUM(wrm.res_smt)* 100, 2), 0) AS bidRate,
+        IFNULL(ROUND(ROUND(SUM(wrm.auction_price) / 10000000 , 2) / SUM(wrm.uni_show_smt) * 1000,2), 0) AS
+        channelEcpm, <!-- 新增渠道ecpm -->
+        IFNULL(ROUND(SUM(wrm.win_price - wrm.auction_price) / 10000000 , 2), 0) AS profit,
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / SUM( wrm.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        IFNULL(ROUND(SUM(wrm.req_duration)/SUM(wrm.res_smt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(wrm.deeplink_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(wrm.timeout_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM web_report_mat${year} AS wrm
+        WHERE
+        wrm.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+        <if test="req.dspId != null">
+            and wrm.dsp_id=#{req.dspId}
+        </if>
+        <if test="req.dspSlotIdList != null and req.dspSlotIdList != ''">
+            and wrm.dsp_slot_id IN (${req.dspSlotIdList})
+        </if>
+        GROUP BY dsp_id,dsp_slot_id
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            ,time_hour
+        </if>
+        ) AS stat
+        INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        <if test="req.tag != null and req.tag != ''">
+            AND wsd.tag = #{req.tag}
+        </if>
+        <if test="req.appType != null">
+            AND wsd.app_type = #{req.appType}
+        </if>
+        )
+        <where>
+            <if test="req.budget != null and req.budget != ''">
+                FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.slotTypeId != null">
+                AND wsd.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.subjectId != null">
+                AND wsd.subject_id = #{req.subjectId}
+            </if>
+        </where>
+    </select>
+
+    <select id="getTimeReport" resultType="com.dezhong.adx.admin.controller.bean.res.report.GetTimeReportRes">
+        SELECT
+        stat.reportTime,
+        IFNULL( SUM( stat.reqSmt ), 0 ) AS reqSmt,
+        IFNULL( SUM( stat.effective_res_smt ), 0 ) AS effectiveResSmt,
+        IFNULL( SUM( stat.resSmt ), 0 ) AS resSmt,
+        IFNULL( SUM( stat.uniWinSmt ), 0 ) AS uniWinSmt,
+        IFNULL( SUM( stat.uniShowSmt ), 0 ) AS uniShowSmt,
+        IFNULL( SUM( stat.uniClkSmt ), 0 ) AS uniClkSmt,
+        IFNULL( ROUND( SUM( stat.auctionPrice ) / 10000000, 2 ), 0 ) AS auctionPrice,
+        IFNULL( ROUND( SUM( stat.winPrice ) / 10000000, 2 ), 0 ) AS winPrice,
+        IFNULL(ROUND(ROUND(SUM(stat.winPrice) / 10000000,2) / sum(stat.uniClkSmt),2), 0) AS cpcPrice,
+        IFNULL( ROUND( SUM( stat.resSmt ) / SUM( stat.reqSmt )* 100, 2 ), 0 ) AS fillingRate,
+        IFNULL(ROUND(SUM( stat.effective_res_smt ) / SUM( stat.reqSmt )* 100, 2), 0) AS effectiveFillingRate,
+        IFNULL( ROUND( SUM( stat.uniClkSmt )/ SUM( stat.uniShowSmt )* 100, 2 ), 0 ) AS clickRate,
+        IFNULL( ROUND( ROUND( SUM( stat.winPrice ) / 10000000, 2 ) / SUM( stat.uniShowSmt ) * 1000, 2 ),0) AS
+        ecpmAverage,
+        IFNULL( ROUND( SUM( stat.uniWinSmt )/ SUM( stat.resSmt )* 100, 2 ), 0 ) AS bidRate,
+        IFNULL( ROUND( SUM(stat.uniShowSmt ) / SUM( stat.resSmt )* 100 , 2) , 0)AS showRat,
+        IFNULL( ROUND( SUM(stat.uniShowSmt ) / SUM( stat.effective_res_smt )* 100 , 2) , 0)AS effectiveShowRat,
+        IFNULL(ROUND(SUM( stat.dpSmt )/ SUM( stat.dpClkSmt )* 100, 2), 0) AS dpRate,
+        IFNULL(ROUND(ROUND(SUM(stat.auctionPrice) / 10000000 , 2) / SUM(stat.uniShowSmt) * 1000,2), 0) AS channelEcpm,
+        IFNULL( ROUND( ROUND( SUM( stat.winPrice) / 10000000, 2 ) - SUM( stat.auctionPrice ) / 10000000, 2 ), 0 ) AS
+        profit,
+        IFNULL(ROUND(SUM(stat.reqDuration)/SUM(stat.resSmt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(stat.deeplinkNumber) / SUM(stat.resSmt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(stat.timeoutNumber) / SUM(stat.resSmt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM(
+        SELECT
+        dsp_slot_id,
+        <if test="req.dateType != null and req.dateType == 0">
+            wrm.time_hour AS reportTime,
+        </if>
+        <if test="req.dateType != null and req.dateType == 1">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.dateType != null and req.dateType == 2">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        <if test="req.dateType != null and req.dateType == 3">
+            LEFT(wrm.time_hour,4) AS reportTime,
+        </if>
+        IFNULL( SUM( wrm.req_smt ), 0 ) AS reqSmt,
+        IFNULL( SUM( wrm.effective_res_smt ), 0 ) AS effective_res_smt,
+        IFNULL( SUM( wrm.res_smt ), 0 ) AS resSmt,
+        IFNULL( SUM( wrm.uni_win_smt ), 0 ) AS uniWinSmt,
+        IFNULL( SUM( wrm.uni_show_smt ), 0 ) AS uniShowSmt,
+        IFNULL( SUM( wrm.uni_clk_smt ), 0 ) AS uniClkSmt,
+        IFNULL( SUM( wrm.auction_price ), 0 ) AS auctionPrice,
+        IFNULL( SUM( wrm.win_price ) , 0 ) AS winPrice,
+        IFNULL( SUM( wrm.dp_smt ) , 0 ) AS dpSmt,
+        IFNULL( SUM( wrm.dp_clk_smt ) , 0 ) AS dpClkSmt,
+        IFNULL( SUM( wrm.req_duration ) , 0 ) AS reqDuration,
+        IFNULL( SUM( wrm.deeplink_number ) , 0 ) AS deeplinkNumber,
+        IFNULL( SUM( wrm.timeout_number ) , 0 ) AS timeoutNumber
+        FROM web_report_mat${year} AS wrm
+        WHERE
+        wrm.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+        <if test="req.dspId != null">
+            and wrm.dsp_id=#{req.dspId}
+        </if>
+        <if test="req.channelId != null">
+            and wrm.channel_id=#{req.channelId}
+        </if>
+        <if test="req.slotId != null">
+            and wrm.slot_id=#{req.slotId}
+        </if>
+        GROUP BY
+        dsp_slot_id,
+        <if test="req.dateType != null and req.dateType == 0">
+            wrm.time_hour
+        </if>
+        <if test="req.dateType != null and req.dateType == 1">
+            LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.dateType != null and req.dateType == 2">
+            LEFT(wrm.time_hour,6)
+        </if>
+        <if test="req.dateType != null and req.dateType == 3">
+            LEFT(wrm.time_hour,4)
+        </if>
+        ) AS stat
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.slotTypeId != null and req.slotTypeId != ''">
+            AND wsd.slot_type_id = #{req.slotTypeId}
+        </if>
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        <if test="req.tag != null and req.tag != ''">
+            AND wsd.tag = #{req.tag}
+        </if>
+        <if test="req.appType != null">
+            AND wsd.app_type = #{req.appType}
+        </if>
+        )
+        <where>
+            <if test="req.budget != null and req.budget != ''">
+                FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.slotTypeId != null and req.slotTypeId != ''">
+                AND wsd.slot_type_id = #{req.slotTypeId}
+            </if>
+        </where>
+        GROUP BY
+        stat.reportTime
+    </select>
+
+
+    <select id="getMatList" resultType="com.dezhong.adx.admin.controller.bean.res.report.MatMergeRes">
+        SELECT
+        LEFT(time_hour,8) AS timeHour,
+        channel_id AS channelId,
+        dsp_id AS dspId,
+        app_id AS appId,
+        slot_id AS slotId,
+        dsp_slot_id AS dspSlotId,
+        IFNULL(SUM(uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(win_price), 0) AS winPrice,
+        IFNULL(SUM(auction_price), 0) AS auctionPrice
+
+        FROM web_report_mat
+        <where>
+            <if test="timeHour != null">
+                LEFT(time_hour,8) = #{timeHour}
+            </if>
+            AND channel_id != 0 AND dsp_id != 0 AND slot_id != 0 AND dsp_slot_id != 0 AND uni_show_smt != 0
+        </where>
+        GROUP BY
+        LEFT(time_hour,8),
+        channel_id,
+        dsp_id,
+        app_id,
+        slot_id,
+        dsp_slot_id
+    </select>
+    <select id="getDsList" resultType="com.dezhong.adx.admin.controller.bean.res.report.GetTimeReportRes">
+        SELECT
+        slot_name AS slotName,
+        dsp_slot_name AS dspSlotName,
+        dsp_slot_code AS dspSlotCode,
+        wuc.channel_name AS channelName,
+        stat.*
+        FROM
+        (
+        SELECT
+        slot_id,
+        dsp_slot_id,
+        channel_id,
+        <if test="req.timeType == 1">
+            wrm.time_hour AS reportTime,
+        </if>
+        <if test="req.timeType == 2">
+            LEFT(wrm.time_hour, 8) AS reportTime,
+        </if>
+        <if test="req.timeType == 3">
+            LEFT(wrm.time_hour, 6)AS reportTime,
+        </if>
+        <if test="req.timeType == 4">
+            LEFT(wrm.time_hour, 4) AS reportTime,
+        </if>
+        IFNULL( SUM( wrm.req_smt ), 0 ) AS reqSmt,
+        IFNULL( SUM( wrm.effective_res_smt ), 0 ) AS effectiveResSmt,
+        IFNULL( SUM( wrm.res_smt ), 0 ) AS resSmt,
+        IFNULL( SUM( wrm.win_smt ), 0 ) AS winSmt,
+        IFNULL( SUM( wrm.uni_win_smt ), 0 ) AS uniWinSmt,
+        IFNULL( SUM( wrm.show_smt ), 0 ) AS showSmt,
+        IFNULL( SUM( wrm.uni_show_smt ), 0 ) AS uniShowSmt,
+        IFNULL( SUM( wrm.clk_smt ), 0 ) AS clkSmt,
+        IFNULL( SUM( wrm.uni_clk_smt ), 0 ) AS uniClkSmt,
+        IFNULL( SUM( wrm.dp_smt ), 0 ) AS dpSmt,
+        IFNULL( SUM( wrm.ads_smt ), 0 ) AS adsSmt,
+        IFNULL( SUM( wrm.ade_smt ), 0 ) AS adeSmt,
+        IFNULL( SUM( wrm.ais_smt ), 0 ) AS aisSmt,
+        IFNULL( SUM( wrm.aie_smt ), 0 ) AS aieSmt,
+        IFNULL( SUM( wrm.dau_req_smt ), 0 ) AS dauReqSmt,
+        IFNULL( ROUND( SUM( wrm.bid_price ) / 10000000, 2 ), 0 ) AS bidPrice,
+        IFNULL( ROUND( SUM( wrm.base_price ) / 10000000, 2 ), 0 ) AS basePrice,
+        IFNULL( ROUND( SUM( wrm.real_bid_price ) / 10000000, 2 ), 0 ) AS realBidPrice,
+        IFNULL( ROUND( SUM( wrm.auction_price ) / 10000000, 2 ), 0 ) AS auctionPrice,
+        IFNULL( ROUND( SUM( wrm.win_price ) / 10000000, 2 ), 0 ) AS winPrice,
+        IFNULL( ROUND( SUM( wrm.bid_dsp_price ) / 10000000, 2 ), 0 ) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / sum(wrm.uni_clk_smt),2), 0) AS cpcPrice,
+        IFNULL( ROUND( SUM( wrm.res_smt ) / SUM( wrm.req_smt ) * 100, 2 ), 0 ) AS fillingRate,
+        IFNULL(ROUND(SUM( wrm.effective_res_smt ) / SUM( wrm.req_smt )* 100, 2), 0) AS effectiveFillingRate,
+        IFNULL( ROUND( SUM( wrm.uni_clk_smt ) / SUM( wrm.uni_show_smt ) * 100, 2 ), 0 ) AS clickRate,
+        IFNULL( ROUND( SUM( wrm.dp_smt ) / SUM( wrm.dp_clk_smt ) * 100, 2 ), 0 ) AS dpRate,
+        IFNULL( ROUND( SUM( wrm.show_smt ) / SUM( wrm.res_smt ) * 100, 2 ), 0 ) AS showRat,
+        IFNULL( ROUND( SUM( wrm.uni_show_smt )/ SUM( wrm.effective_res_smt )* 100, 2 ), 0 ) AS effectiveShowRat,
+        IFNULL( ROUND( SUM( wrm.uni_win_smt ) / SUM( wrm.res_smt ) * 100, 2 ), 0 ) AS bidRate,
+        IFNULL(ROUND(ROUND(SUM(wrm.auction_price) / 10000000 , 2) / SUM(wrm.uni_show_smt) * 1000,2), 0) AS
+        channelEcpm,
+        IFNULL( ROUND( SUM( wrm.win_price - wrm.auction_price ) / 10000000, 2 ), 0 ) AS profit,
+        IFNULL(
+        ROUND( ROUND( SUM( wrm.win_price ) / 10000000, 2 ) / SUM( wrm.uni_show_smt ) * 1000, 2 ),
+        0
+        ) AS ecpmAverage,
+        IFNULL(ROUND(SUM(wrm.req_duration)/SUM(wrm.res_smt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(wrm.deeplink_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(wrm.timeout_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM web_report_mat${year} AS wrm
+
+        <where>
+            <if test="req.timeType == 1">
+                wrm.time_hour
+            </if>
+            <if test="req.timeType == 2">
+                LEFT(wrm.time_hour, 8)
+            </if>
+            <if test="req.timeType == 3">
+                LEFT(wrm.time_hour, 6)
+            </if>
+            <if test="req.timeType == 4">
+                LEFT(wrm.time_hour, 4)
+            </if>
+            <if test="req.startTime != null and req.finishTime != null">
+                BETWEEN #{req.startTime}
+                AND #{req.finishTime}
+            </if>
+
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+        </where>
+        GROUP BY
+        slot_id,
+        dsp_slot_id,
+        channel_id
+        ) stat
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        )
+        INNER JOIN web_user_channel wuc USING ( channel_id )
+        INNER JOIN web_slot_info wsi ON ( wsi.slot_id = stat.slot_id
+        <if test="req.budget != null and req.budget != ''">
+            AND FIND_IN_SET(#{req.budget},wsi.budget)
+        </if>
+        )
+    </select>
+    <select id="abnormalEscalationOrder" resultType="com.dezhong.adx.admin.bean.AbnormalData">
+        SELECT c.channel_name, b.slot_id, a.slot_name, quantity
+        FROM (
+                 SELECT slot_id,
+                        count(1) AS quantity
+                 FROM log_bid_temp b
+                          INNER JOIN (
+                     SELECT b.*
+                     FROM (SELECT imp_id
+                           FROM log_bid_temp
+                           WHERE uni_clk_smt = 1
+                             AND time_hour_res != CONCAT(#{day}, '00')
+                           GROUP BY imp_id) AS b
+                              LEFT JOIN (
+                         SELECT b.*
+                         FROM (SELECT imp_id FROM log_bid_temp WHERE uni_show_smt = 1 GROUP BY imp_id) AS a
+                                  INNER JOIN (SELECT imp_id FROM log_bid_temp WHERE uni_clk_smt = 1 GROUP BY imp_id) b
+                                             USING (imp_id)
+                     ) AS c USING (imp_id)
+                     WHERE c.imp_id IS NULL
+                 ) a USING (imp_id)
+                 GROUP BY b.channel_id,
+                          b.slot_id
+             ) b
+                 INNER JOIN web_slot_info a USING (slot_id)
+                 INNER JOIN web_user_channel c USING (channel_id)
+        WHERE quantity > 10
+        ORDER BY quantity DESC
+    </select>
+    <select id="abnormalTimeInterval" resultType="com.dezhong.adx.admin.bean.AbnormalData">
+        SELECT wuc.channel_name, wsi.slot_id, wsi.slot_name, quantity
+        FROM (
+        SELECT slot_id,
+        count(1) AS quantity
+        FROM (SELECT imp_id, time_key_res AS cres
+        FROM log_bid_temp
+        WHERE uni_clk_smt = 1
+        GROUP BY imp_id) AS a
+        INNER JOIN (SELECT imp_id, time_key_res AS sres, channel_id, slot_id
+        FROM log_bid_temp
+        WHERE uni_show_smt = 1
+        GROUP BY imp_id) b USING (imp_id)
+        INNER JOIN web_slot_info wsi USING (slot_id)
+        WHERE timestampdiff(
+        SECOND,
+        date_format(sres, '%Y-%m-%d %H:%i:%S'),
+        date_format(cres, '%Y-%m-%d %H:%i:%S')) > #{interval}
+        <choose>
+            <when test="slotTypeId != null and slotTypeId != 0">
+                AND wsi.slot_type_id = #{slotTypeId}
+            </when>
+            <otherwise>
+                AND wsi.slot_type_id != 2
+            </otherwise>
+        </choose>
+        GROUP BY b.channel_id,
+        b.slot_id
+        ) as res
+        INNER JOIN web_slot_info wsi USING (slot_id)
+        INNER JOIN web_user_channel wuc USING (channel_id)
+        WHERE quantity > 10
+        ORDER BY quantity DESC
+    </select>
+
+    <select id="sumMatShowNumber" resultType="java.lang.Integer">
+        SELECT SUM(uni_show_smt)
+        FROM web_report_mat
+        WHERE slot_id = #{slotId}
+          AND dsp_slot_id = #{dspSlotId}
+          AND LEFT(time_hour, 8) = #{onTheDayOfTheDate}
+    </select>
+    <select id="getAdminMatTotalIncome" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(win_price), 0)
+        FROM `web_report_mat`
+    </select>
+    <select id="getAdminMatDashboard"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetAdminMatDashboardDetailRes">
+        SELECT LEFT(time_hour, 8)        AS time,
+               IFNUll(SUM(win_price), 0) AS copy,
+               IFNUll(SUM(win_price), 0) AS incomeJSON
+        FROM `web_report_mat`
+        WHERE LEFT(time_hour, 8) BETWEEN #{startTime} AND #{endTime}
+        GROUP BY LEFT(time_hour, 8)
+    </select>
+    <select id="countFillTheNotice"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.FillTheStatisticalRes">
+
+        SELECT wsf.slot_id      AS slotId,
+               wsi.slot_name    AS slotName,
+               wuc.channel_id   AS channelId,
+               wuc.channel_name AS channelName
+        FROM web_slot_flow AS wsf
+                 INNER JOIN web_slot_info AS wsi ON (wsf.slot_id = wsi.slot_id)
+                 INNER JOIN web_user_channel AS wuc ON (wsi.channel_id = wuc.channel_id)
+        WHERE wsf.slot_id NOT IN (
+            SELECT slot_id
+            FROM web_report_mat
+            WHERE time_hour BETWEEN CONCAT(#{startTime}, '00')
+                      AND CONCAT(#{endTime}, '23'))
+          AND wsi.create_time &lt;= #{createTime}
+          AND wsf.delivery_status = 0
+          AND wsi.billing_type != 1
+        GROUP BY wsf.slot_id
+
+    </select>
+    <select id="getTimeReportBudget"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetTimeReportRes">
+        SELECT
+        reportTime,
+        IFNULL( SUM( stat.req_smt ), 0 ) AS reqSmt,
+        IFNULL( SUM( stat.effective_res_smt ), 0 ) AS effectiveResSmt,
+        IFNULL( SUM( stat.res_smt ), 0 ) AS resSmt,
+        IFNULL( SUM( stat.uni_win_smt ), 0 ) AS uniWinSmt,
+        IFNULL( SUM( stat.uni_show_smt ), 0 ) AS uniShowSmt,
+        IFNULL( SUM( stat.uni_clk_smt ), 0 ) AS uniClkSmt,
+        IFNULL( ROUND( SUM( stat.auction_price ) / 10000000, 2 ), 0 ) AS auctionPrice,
+        IFNULL( ROUND( SUM( stat.win_price ) / 10000000, 2 ), 0 ) AS winPrice,
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / sum(stat.uni_clk_smt),2), 0) AS cpcPrice,
+        IFNULL( ROUND( SUM( stat.res_smt ) / SUM( stat.req_smt )* 100, 2 ), 0 ) AS fillingRate,
+        IFNULL(ROUND(SUM( stat.effective_res_smt ) / SUM( stat.req_smt )* 100, 2), 0) AS effectiveFillingRate,
+        IFNULL( ROUND( SUM( stat.uni_clk_smt )/ SUM( stat.uni_show_smt )* 100, 2 ), 0 ) AS clickRate,
+        IFNULL( ROUND( ROUND( SUM( stat.win_price ) / 10000000, 2 ) / SUM( stat.uni_show_smt ) * 1000, 2 ),0) AS
+        ecpmAverage,
+        IFNULL( ROUND( SUM( stat.uni_win_smt )/ SUM( stat.res_smt )* 100, 2 ), 0 ) AS bidRate,
+        IFNULL( ROUND( SUM(stat.uni_show_smt ) / SUM( stat.res_smt )* 100 , 2) , 0)AS showRat,
+        IFNULL( ROUND( SUM(stat.uni_show_smt ) / SUM( stat.effective_res_smt )* 100 , 2) , 0)AS effectiveShowRat,
+        IFNULL(ROUND(SUM( stat.dp_smt )/ SUM( stat.dp_clk_smt )* 100, 2), 0) AS dpRate,
+        IFNULL(ROUND(ROUND(SUM(stat.auction_price) / 10000000 , 2) / SUM(stat.uni_show_smt) * 1000,2), 0) AS
+        channelEcpm,
+        IFNULL( ROUND( ROUND( SUM( stat.win_price) / 10000000, 2 ) - SUM( stat.auction_price ) / 10000000, 2 ), 0 ) AS
+        profit,
+        IFNULL(ROUND(SUM(stat.req_duration)/SUM(stat.res_smt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(stat.deeplink_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(stat.timeout_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM(
+        SELECT
+        dsp_slot_id,
+        <if test="req.dateType != null and req.dateType == 0">
+            wrm.time_hour AS reportTime,
+        </if>
+        <if test="req.dateType != null and req.dateType == 1">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.dateType != null and req.dateType == 2">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        <if test="req.dateType != null and req.dateType == 3">
+            LEFT(wrm.time_hour,4) AS reportTime,
+        </if>
+        IFNULL( SUM( wrm.req_smt ), 0 ) AS req_smt,
+        IFNULL( SUM( wrm.effective_res_smt ), 0 ) AS effective_res_smt,
+        IFNULL( SUM( wrm.res_smt ), 0 ) AS res_smt,
+        IFNULL( SUM( wrm.uni_win_smt ), 0 ) AS uni_win_smt,
+        IFNULL( SUM( wrm.uni_show_smt ), 0 ) AS uni_show_smt,
+        IFNULL( SUM( wrm.uni_clk_smt ), 0 ) AS uni_clk_smt,
+        IFNULL( SUM( wrm.auction_price ), 0 ) AS auction_price,
+        IFNULL( SUM( wrm.win_price ), 0 ) AS win_price,
+        IFNULL( SUM( wrm.req_duration ), 0 ) AS req_duration,
+        IFNULL(SUM(wrm.timeout_number), 0) AS timeout_number,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dp_smt,
+        IFNULL(SUM(wrm.deeplink_number), 0) AS deeplink_number,
+        IFNULL(SUM(wrm.dp_clk_smt), 0) AS dp_clk_smt
+        FROM web_report_mat${year} AS wrm
+        WHERE
+        wrm.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+        <if test="req.dspId != null">
+            and wrm.dsp_id=#{req.dspId}
+        </if>
+        <if test="req.channelId != null">
+            and wrm.channel_id=#{req.channelId}
+        </if>
+        <if test="req.slotId != null">
+            and wrm.slot_id=#{req.slotId}
+        </if>
+        GROUP BY
+        dsp_slot_id
+        <if test="req.dateType != null and req.dateType == 0">
+            ,wrm.time_hour
+        </if>
+        <if test="req.dateType != null and req.dateType == 1">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.dateType != null and req.dateType == 2">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        <if test="req.dateType != null and req.dateType == 3">
+            ,LEFT(wrm.time_hour,4)
+        </if>
+        ) AS stat
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.slotTypeId != null and req.slotTypeId != ''">
+            AND wsd.slot_type_id = #{req.slotTypeId}
+        </if>
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        <if test="req.tag != null and req.tag != ''">
+            AND wsd.tag = #{req.tag}
+        </if>
+        <if test="req.appType != null">
+            AND wsd.app_type = #{req.appType}
+        </if>
+        )
+        <where>
+            <if test="req.budget != null and req.budget != ''">
+                FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.slotTypeId != null and req.slotTypeId != ''">
+                AND wsd.slot_type_id = #{req.slotTypeId}
+            </if>
+        </where>
+        GROUP BY stat.reportTime
+    </select>
+    <select id="getDspReportBudgetList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetDspReportRes">
+        SELECT
+        dsp_name AS dspName,
+        dsp_slot_name AS dspSlotName,
+        dsp_slot_code AS dspSlotCode,
+        stat.dsp_id,
+        stat.dsp_slot_id,
+        CASE wsd.slot_type_id WHEN 1 THEN '横幅' WHEN 2 THEN '开屏' WHEN 3 THEN '插屏' WHEN 4 THEN '原生' ELSE '视频' END AS
+        slotType,
+        stat.reportTime,
+        IFNULL(SUM(stat.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(stat.effective_res_smt), 0) AS effectiveResSmt,
+        IFNULL(SUM(stat.res_smt), 0) AS resSmt,
+        IFNULL(SUM(stat.win_smt), 0) AS winSmt,
+        IFNULL(SUM(stat.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(stat.show_smt), 0) AS showSmt,
+        IFNULL(SUM(stat.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(stat.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(stat.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(stat.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(stat.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(stat.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(stat.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(stat.aie_smt), 0) AS aieSmt,
+        IFNULL(SUM(stat.dau_dsp_slot_req_smt), 0) AS dauDspSlotReqSmt,
+        IFNULL(ROUND(SUM(stat.bid_price) / 10000000,2), 0) AS bidPrice,
+        IFNULL(ROUND(SUM(stat.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(stat.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(stat.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(stat.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(stat.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / sum(stat.uni_clk_smt),2), 0) AS cpcPrice,
+        IFNULL(ROUND(SUM( stat.res_smt ) / SUM( stat.req_smt )* 100, 2), 0) AS fillingRate,
+        IFNULL(ROUND(SUM( stat.effective_res_smt ) / SUM( stat.req_smt )* 100, 2), 0) AS effectiveFillingRate,
+        IFNULL(ROUND(SUM( stat.uni_clk_smt )/ SUM( stat.uni_show_smt )* 100, 2), 0) AS clickRate,
+        IFNULL(ROUND(SUM( stat.dp_smt )/ SUM( stat.dp_clk_smt )* 100, 2), 0) AS dpRate,
+        IFNULL( ROUND( SUM( stat.uni_show_smt )/ SUM( stat.res_smt )* 100, 2 ), 0 ) AS showRat,
+        IFNULL( ROUND( SUM( stat.uni_show_smt )/ SUM( stat.effective_res_smt )* 100, 2 ), 0 ) AS effectiveShowRat,
+        IFNULL(ROUND(SUM(stat.uni_win_smt)/ SUM(stat.res_smt)* 100, 2), 0) AS bidRate,
+        IFNULL(ROUND(ROUND(SUM(stat.auction_price) / 10000000 , 2) / SUM(stat.uni_show_smt) * 1000,2), 0) AS
+        channelEcpm, <!-- 新增渠道ecpm -->
+        IFNULL(ROUND(SUM(stat.win_price - stat.auction_price) / 10000000 , 2), 0) AS profit,
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / SUM( stat.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        IFNULL(ROUND(SUM(stat.req_duration)/SUM(stat.res_smt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(stat.deeplink_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(stat.timeout_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM (
+        SELECT
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            wrm.time_hour AS reportTime,
+        </if>
+        dsp_id,
+        dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS req_smt,
+        IFNULL(SUM(wrm.effective_res_smt), 0) AS effective_res_smt,
+        IFNULL(SUM(wrm.res_smt), 0) AS res_smt,
+        IFNULL(SUM(wrm.win_smt), 0) AS win_smt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uni_win_smt,
+        IFNULL(SUM(wrm.show_smt), 0) AS show_smt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uni_show_smt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clk_smt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uni_clk_smt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dp_smt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS ads_smt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS ade_smt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS ais_smt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aie_smt,
+        IFNULL(SUM(wrm.dau_dsp_slot_req_smt),0) AS dau_dsp_slot_req_smt,
+        IFNULL(SUM(wrm.bid_price), 0) AS bid_price,
+        IFNULL(SUM(wrm.base_price), 0) AS base_price,
+        IFNULL(SUM(wrm.real_bid_price), 0) AS real_bid_price,
+        IFNULL(SUM(wrm.auction_price), 0) AS auction_price,
+        IFNULL(SUM(wrm.win_price), 0) AS win_price,
+        IFNULL(SUM(wrm.bid_dsp_price), 0) AS bid_dsp_price,
+        IFNULL(SUM(wrm.req_duration), 0) AS req_duration,
+        IFNULL(SUM(wrm.timeout_number), 0) AS timeout_number,
+        IFNULL(SUM(wrm.deeplink_number), 0) AS deeplink_number,
+        IFNULL(SUM(wrm.dp_clk_smt), 0) AS dp_clk_smt
+        FROM web_report_mat${year} AS wrm
+        WHERE
+        wrm.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+        <if test="req.dspId != null">
+            and wrm.dsp_id=#{req.dspId}
+        </if>
+        <if test="req.dspSlotIdList != null and req.dspSlotIdList != ''">
+            and wrm.dsp_slot_id IN (${req.dspSlotIdList})
+        </if>
+        GROUP BY dsp_id,dsp_slot_id
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            ,time_hour
+        </if>
+        ) AS stat
+        INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        <if test="req.tag != null and req.tag != ''">
+            AND wsd.tag = #{req.tag}
+        </if>
+        <if test="req.appType != null">
+            AND wsd.app_type = #{req.appType}
+        </if>
+        )
+        <where>
+            <if test="req.budget != null and req.budget != ''">
+                FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.slotTypeId != null">
+                AND wsd.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.subjectId != null">
+                AND wsd.subject_id = #{req.subjectId}
+            </if>
+        </where>
+        GROUP BY
+        stat.reportTime,stat.dsp_id,stat.dsp_slot_id
+    </select>
+    <select id="getChannelReportBudgetList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetChannelReportRes">
+        SELECT
+        channel_name,
+        dsp_name,
+        slot_name,
+        <if test="(req.isHour != null or req.isDay != null or req.isMonth != null) and (req.isHour == 1 or req.isDay == 1 or req.isMonth = 1)">
+            stat.reportTime,
+        </if>
+        stat.channel_id,
+        stat.dsp_id,
+        stat.slot_id,
+        stat.dsp_slot_id,
+        IFNULL(SUM(stat.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(stat.res_smt), 0) AS resSmt,
+        IFNULL(SUM(stat.effective_res_smt), 0) AS effectiveResSmt,
+        IFNULL(SUM(stat.win_smt), 0) AS winSmt,
+        IFNULL(SUM(stat.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(stat.show_smt), 0) AS showSmt,
+        IFNULL(SUM(stat.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(stat.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(stat.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(stat.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(stat.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(stat.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(stat.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(stat.aie_smt), 0) AS aieSmt,
+        IFNULL(SUM(stat.dau_req_smt),0) AS dauSlotReqSmt,
+        IFNULL(ROUND(SUM(stat.bid_price) / 10000000,2), 0) AS bidPrice,
+        IFNULL(ROUND(SUM(stat.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(stat.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(stat.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(stat.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(stat.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / sum(stat.uni_clk_smt),2), 0) AS cpcPrice,
+        IFNULL(ROUND(SUM( stat.res_smt ) / SUM( stat.req_smt )* 100, 2), 0) AS fillingRate,
+        IFNULL(ROUND(SUM( stat.effective_res_smt ) / SUM( stat.req_smt )* 100, 2), 0) AS effectiveFillingRate,
+        IFNULL(ROUND(SUM( stat.uni_clk_smt )/ SUM( stat.uni_show_smt )* 100, 2), 0) AS clickRate,
+        IFNULL(ROUND(SUM( stat.dp_smt )/ SUM( stat.dp_clk_smt )* 100, 2), 0) AS dpRate,
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / SUM( stat.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        IFNULL( ROUND( SUM( stat.uni_show_smt )/ SUM( stat.res_smt )* 100, 2 ), 0 ) AS showRat,
+        IFNULL( ROUND( SUM( stat.uni_show_smt )/ SUM( stat.effective_res_smt )* 100, 2 ), 0 ) AS effectiveShowRat,
+        IFNULL(ROUND(SUM(stat.uni_win_smt)/ SUM(stat.res_smt)* 100, 2), 0) AS bidRate, <!-- 新增竞得率 -->
+        IFNULL(ROUND(ROUND(SUM(stat.auction_price) / 10000000 , 2) / SUM(stat.uni_show_smt) * 1000,2), 0) AS
+        channelEcpm, <!-- 新增渠道ecpm -->
+        IFNULL( ROUND( ROUND( SUM( stat.win_price) / 10000000, 2 ) - SUM( stat.auction_price ) / 10000000, 2 ), 0 ) AS
+        profit,
+        IFNULL(ROUND(SUM(stat.req_duration)/SUM(stat.res_smt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(stat.deeplink_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(stat.timeout_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM (
+        SELECT
+
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            time_hour AS reportTime,
+        </if>
+
+
+        channel_id,
+        dsp_id,
+        slot_id,
+        dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS req_smt,
+        IFNULL(SUM(wrm.res_smt), 0) AS res_smt,
+        IFNULL(SUM(wrm.effective_res_smt), 0) AS effective_res_smt,
+        IFNULL(SUM(wrm.win_smt), 0) AS win_smt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uni_win_smt,
+        IFNULL(SUM(wrm.show_smt), 0) AS show_smt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uni_show_smt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clk_smt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uni_clk_smt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dp_smt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS ads_smt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS ade_smt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS ais_smt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aie_smt,
+        IFNULL(SUM(wrm.dau_req_smt),0) AS dau_req_smt,
+        IFNULL(SUM(wrm.bid_price), 0) AS bid_price,
+        IFNULL(SUM(wrm.base_price), 0) AS base_price,
+        IFNULL(SUM(wrm.real_bid_price), 0) AS real_bid_price,
+        IFNULL(SUM(wrm.auction_price), 0) AS auction_price,
+        IFNULL(SUM(wrm.win_price), 0) AS win_price,
+        IFNULL(SUM(wrm.bid_dsp_price), 0) AS bid_dsp_price,
+        IFNULL(SUM(wrm.req_duration), 0) AS req_duration,
+        IFNULL(SUM(wrm.timeout_number), 0) AS timeout_number,
+        IFNULL(SUM(wrm.deeplink_number), 0) AS deeplink_number,
+        IFNULL(SUM(wrm.dp_clk_smt),0) AS dp_clk_smt
+        FROM web_report_mat${year} AS wrm
+        WHERE
+        wrm.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+        <if test="req.channelId != null and req.channelId != ''">
+            and wrm.channel_id = #{req.channelId}
+        </if>
+        <if test="req.dspId != null">
+            and wrm.dsp_id=#{req.dspId}
+        </if>
+        <if test="req.slotIdList != null and req.slotIdList != ''">
+            and wrm.slot_id IN (${req.slotIdList})
+        </if>
+        <if test="req.dspSlotIdList != null and req.dspSlotIdList != ''">
+            and wrm.dsp_slot_id IN (${req.dspSlotIdList})
+        </if>
+        GROUP BY channel_id,dsp_id,dsp_slot_id,slot_id
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            ,time_hour
+        </if>
+        ) AS stat
+        INNER JOIN web_user_channel AS wuc USING (channel_id)
+        INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        INNER JOIN web_slot_info AS ws USING (slot_id)
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+<!--        <if test="req.appType != null">-->
+<!--            AND wsd.app_type = #{req.appType}-->
+<!--        </if>-->
+        )
+        <if test="req.appType != null">
+            INNER JOIN web_app_info AS wai ON ( wai.app_id = LEFT(slot_id, 5) AND wai.app_type = #{req.appType} )
+            <!-- AND wsd.app_type = #{req.appType} -->
+        </if>
+        <where>
+            <if test="req.budget != null and req.budget != ''">
+                FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.slotTypeId != null and req.slotTypeId != 0">
+                AND ws.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.dspSlotCode != null and req.dspSlotCode != ''">
+                AND CONCAT(wsd.dsp_slot_code) LIKE CONCAT('%', #{req.dspSlotCode}, '%')
+            </if>
+        </where>
+        GROUP BY
+        stat.channel_id,stat.slot_id,stat.dsp_id
+        <if test="(req.isHour != null or req.isDay != null) and (req.isHour == 1 or req.isDay == 1)">
+            ,stat.reportTime
+        </if>
+    </select>
+    <select id="getChannelDetailReportBudgetList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetChannelDetailReportRes">
+        SELECT
+        dsp_name,
+        channel_name,
+        wsi.slot_name,
+        wsd.dsp_slot_name,
+        wsd.dsp_slot_code,
+        <if test="(req.isDayHourMonth != null and req.isDayHourMonth == 1) or (req.isDayHourMonth != null and req.isDayHourMonth == 2) or (req.isDayHourMonth != null and req.isDayHourMonth == 3)">
+            stat.reportTime,
+        </if>
+        stat.channel_id,
+        stat.dsp_id,
+        stat.app_id,
+        stat.slot_id,
+        stat.dsp_slot_id,
+        IFNULL(SUM(stat.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(stat.effective_res_smt), 0) AS effectiveResSmt,
+        IFNULL(SUM(stat.res_smt), 0) AS resSmt,
+        IFNULL(SUM(stat.win_smt), 0) AS winSmt,
+        IFNULL(SUM(stat.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(stat.show_smt), 0) AS showSmt,
+        IFNULL(SUM(stat.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(stat.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(stat.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(stat.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(stat.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(stat.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(stat.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(stat.aie_smt), 0) AS aieSmt,
+        IFNULL(SUM(stat.dau_req_smt), 0) AS dauSlotReqSmt,
+        IFNULL(ROUND(SUM(stat.bid_price) / 10000000,2), 0) AS bidrice,
+        IFNULL(ROUND(SUM(stat.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(stat.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(stat.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(stat.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(stat.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / sum(stat.uni_clk_smt),2), 0) AS cpcPrice,
+        ROUND(IFNULL( SUM( stat.res_smt ), 0 ) / IFNULL( SUM( stat.req_smt ), 0 ) * 100, 2) AS fillingRate,
+        IFNULL(ROUND(SUM( stat.effective_res_smt ) / SUM( stat.req_smt )* 100, 2), 0) AS effectiveFillingRate,
+        ROUND(IFNULL( SUM( stat.uni_clk_smt ), 0 ) / IFNULL( SUM( stat.uni_show_smt ), 0 ) * 100, 2) AS clickRate,
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / SUM( stat.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        ROUND(IFNULL( SUM( stat.dp_smt ), 0 ) / IFNULL( SUM( stat.dp_clk_smt ), 0 ) * 100, 2) AS dpRate,
+        IFNULL(ROUND( SUM(stat.uni_show_smt ) / SUM( stat.res_smt )* 100 , 2) , 0)AS showRat,
+        IFNULL( ROUND( SUM( stat.uni_show_smt )/ SUM( stat.effective_res_smt )* 100, 2 ), 0 ) AS effectiveShowRat,
+        IFNULL(ROUND( ROUND( SUM( stat.win_price) / 10000000, 2 ) - SUM( stat.auction_price ) / 10000000, 2 ), 0 ) AS
+        profit,
+        IFNULL(ROUND(SUM(stat.uni_win_smt)/ SUM(stat.res_smt)* 100, 2), 0) AS bidRate,
+
+        IFNULL(CONCAT(ROUND( SUM(stat.deeplink_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(stat.timeout_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion,
+
+        IFNULL(ROUND(ROUND(SUM(stat.auction_price) / 10000000,2) / SUM( stat.uni_show_smt ) * 1000, 2),0) AS
+        channelEcpm,
+        IFNULL(ROUND(SUM(stat.req_duration)/SUM(stat.res_smt),0), 0) AS time
+        FROM (
+        SELECT
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 1">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 2">
+            wrm.time_hour AS reportTime,
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 3">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        channel_id,dsp_id,app_id,slot_id,dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS req_smt,
+        IFNULL(SUM(wrm.effective_res_smt), 0) AS effective_res_smt,
+        IFNULL(SUM(wrm.res_smt), 0) AS res_smt,
+        IFNULL(SUM(wrm.win_smt), 0) AS win_smt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uni_win_smt,
+        IFNULL(SUM(wrm.show_smt), 0) AS show_smt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uni_show_smt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clk_smt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uni_clk_smt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dp_smt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS ads_smt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS ade_smt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS ais_smt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aie_smt,
+        IFNULL(SUM(wrm.dau_req_smt), 0) AS dau_req_smt,
+        IFNULL(SUM(wrm.bid_price), 0) AS bid_price,
+        IFNULL(SUM(wrm.base_price), 0) AS base_price,
+        IFNULL(SUM(wrm.real_bid_price), 0) AS real_bid_price,
+        IFNULL(SUM(wrm.auction_price), 0) AS auction_price,
+        IFNULL(SUM(wrm.win_price), 0) AS win_price,
+        IFNULL(SUM(wrm.bid_dsp_price), 0) AS bid_dsp_price,
+        IFNULL(SUM(wrm.req_duration), 0) AS req_duration,
+        IFNULL(SUM(wrm.timeout_number), 0) AS timeout_number,
+        IFNULL(SUM(wrm.deeplink_number), 0) AS deeplink_number,
+        IFNULL(SUM(wrm.dp_clk_smt), 0) AS dp_clk_smt
+        FROM web_report_mat${year} AS wrm
+        <where>
+            <if test="(req.isDayHourMonth != null and req.isDayHourMonth == 1) or (req.isDayHourMonth == null or req.isDayHourMonth == 0)">
+                wrm.time_hour BETWEEN CONCAT(#{req.startTime},'00') AND CONCAT(#{req.endTime},'23')
+            </if>
+            <if test="req.isDayHourMonth != null and req.isDayHourMonth == 2">
+                AND wrm.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.isDayHourMonth != null and req.isDayHourMonth == 3">
+                AND LEFT(wrm.time_hour,6) BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.dspId != null">
+                and wrm.dsp_id=#{req.dspId}
+            </if>
+            <if test="req.channelId != null and req.channelId != ''">
+                and wrm.channel_id = #{req.channelId}
+            </if>
+            <if test="req.dspId != null">
+                and wrm.dsp_id=#{req.dspId}
+            </if>
+            <if test="req.slotId != null">
+                and wrm.slot_id=#{req.slotId}
+            </if>
+        </where>
+        GROUP BY channel_id,dsp_id,app_id,slot_id,dsp_slot_id,dsp_id
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 1">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 2">
+            ,wrm.time_hour
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 3">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        ) AS stat
+        INNER JOIN web_slot_info AS wsi USING (slot_id)
+        INNER JOIN web_user_dsp AS wud ON wud.dsp_id = stat.dsp_id
+        INNER JOIN web_user_channel AS wuc ON wuc.channel_id = stat.channel_id
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        <if test="req.appType != null">
+            AND wsd.app_type = #{req.appType}
+        </if>
+        )
+        <where>
+            <if test="req.budget != null and req.budget != ''">
+                FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.slotTypeId != null and req.slotTypeId != 0">
+                AND wsd.slot_type_id = #{req.slotTypeId}
+            </if>
+        </where>
+        GROUP BY stat.channel_id,stat.dsp_id,stat.app_id,stat.slot_id,stat.dsp_slot_id,stat.dsp_id
+        <if test="(req.isDayHourMonth != null and req.isDayHourMonth == 1) or (req.isDayHourMonth != null and req.isDayHourMonth == 2) or (req.isDayHourMonth != null and req.isDayHourMonth == 3)">
+            ,stat.reportTime ORDER BY reportTime DESC
+        </if>
+    </select>
+    <select id="getChannelDetailReportList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetChannelDetailReportRes">
+        SELECT
+        dsp_name,
+        channel_name,
+        wsi.slot_name,
+        wsd.dsp_slot_name,
+        wsd.dsp_slot_code,
+        stat.*
+        FROM (
+        SELECT
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 1">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 2">
+            wrm.time_hour AS reportTime,
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 3">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        channel_id,dsp_id,app_id,slot_id,dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(wrm.effective_res_smt), 0) AS effectiveResSmt,
+        IFNULL(SUM(wrm.res_smt), 0) AS resSmt,
+        IFNULL(SUM(wrm.win_smt), 0) AS winSmt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(wrm.show_smt), 0) AS showSmt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aieSmt,
+        IFNULL(SUM(wrm.dau_req_smt), 0) AS dauReqSmt,
+        IFNULL(ROUND(SUM(wrm.bid_price) / 10000000,2), 0) AS bidrice,
+        IFNULL(ROUND(SUM(wrm.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(wrm.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(wrm.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(wrm.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(wrm.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / sum(wrm.uni_clk_smt),2), 0) AS cpcPrice,
+        ROUND(IFNULL( SUM( wrm.res_smt ), 0 ) / IFNULL( SUM( wrm.req_smt ), 0 ) * 100, 2) AS fillingRate,
+        IFNULL(ROUND(SUM( wrm.effective_res_smt ) / SUM( wrm.req_smt )* 100, 2), 0) AS effectiveFillingRate,
+        ROUND(IFNULL( SUM( wrm.uni_clk_smt ), 0 ) / IFNULL( SUM( wrm.uni_show_smt ), 0 ) * 100, 2) AS clickRate,
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / SUM( wrm.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        ROUND(IFNULL( SUM( wrm.dp_smt ), 0 ) / IFNULL( SUM( wrm.dp_clk_smt ), 0 ) * 100, 2) AS dpRate,
+        IFNULL(ROUND( SUM(wrm.uni_show_smt ) / SUM( wrm.res_smt )* 100 , 2) , 0)AS showRat,
+        IFNULL( ROUND( SUM( wrm.uni_show_smt )/ SUM( wrm.effective_res_smt )* 100, 2 ), 0 ) AS effectiveShowRat,
+        IFNULL(ROUND( ROUND( SUM( wrm.win_price) / 10000000, 2 ) - SUM( wrm.auction_price ) / 10000000, 2 ), 0 ) AS
+        profit,
+        IFNULL(ROUND(SUM(wrm.uni_win_smt)/ SUM(wrm.res_smt)* 100, 2), 0) AS bidRate,
+        IFNULL(ROUND(ROUND(SUM(wrm.auction_price) / 10000000,2) / SUM( wrm.uni_show_smt ) * 1000, 2),0) AS channelEcpm,
+        IFNULL(ROUND(SUM(wrm.req_duration)/SUM(wrm.res_smt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(wrm.deeplink_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(wrm.timeout_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM web_report_mat${year} AS wrm
+        <where>
+            <if test="(req.isDayHourMonth != null and req.isDayHourMonth == 1) or (req.isDayHourMonth == null or req.isDayHourMonth == 0)">
+                wrm.time_hour BETWEEN CONCAT(#{req.startTime},'00') AND CONCAT(#{req.endTime},'23')
+            </if>
+            <if test="req.isDayHourMonth != null and req.isDayHourMonth == 2">
+                AND wrm.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.isDayHourMonth != null and req.isDayHourMonth == 3">
+                AND LEFT(wrm.time_hour,6) BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.dspId != null">
+                and wrm.dsp_id=#{req.dspId}
+            </if>
+            <if test="req.channelId != null and req.channelId != ''">
+                and wrm.channel_id = #{req.channelId}
+            </if>
+            <if test="req.dspId != null">
+                and wrm.dsp_id=#{req.dspId}
+            </if>
+            <if test="req.slotId != null">
+                and wrm.slot_id=#{req.slotId}
+            </if>
+        </where>
+        GROUP BY channel_id,dsp_id,app_id,slot_id,dsp_slot_id,dsp_id
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 1">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 2">
+            ,wrm.time_hour
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 3">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        ) AS stat
+        INNER JOIN web_slot_info AS wsi USING (slot_id)
+        INNER JOIN web_user_dsp AS wud ON wud.dsp_id = stat.dsp_id
+        INNER JOIN web_user_channel AS wuc ON wuc.channel_id = stat.channel_id
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        <if test="req.appType != null">
+            AND wsd.app_type = #{req.appType}
+        </if>
+        )
+        <if test="req.slotTypeId != null and req.slotTypeId != ''">
+            and wsd.slot_type_id = #{req.slotTypeId}
+        </if>
+        <if test="(req.isDayHourMonth != null and req.isDayHourMonth == 1) or (req.isDayHourMonth != null and req.isDayHourMonth == 2) or (req.isDayHourMonth != null and req.isDayHourMonth == 3)">
+            ORDER BY reportTime DESC
+        </if>
+    </select>
+    <select id="getDownChannelReportBudgetList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.DownChannelReportRes">
+        SELECT
+        channel_name,
+        dsp_name,
+        slot_name,
+        wsf.flow_size AS flowSize,
+        <if test="(req.isHour != null or req.isDay != null or req.isMonth != null) and (req.isHour == 1 or req.isDay == 1 or req.isMonth = 1)">
+            stat.reportTime,
+        </if>
+        CASE wsd.slot_type_id WHEN 1 THEN '横幅' WHEN 2 THEN '开屏' WHEN 3 THEN '插屏' WHEN 4 THEN '原生' ELSE '视频' END AS
+        slotType,
+        CASE wsd.app_type WHEN 1 THEN 'ANDROID' WHEN 2 THEN 'IOS' WHEN 3 THEN '鸿蒙' WHEN 4 THEN '其他' ELSE '其他' END AS
+        appType,
+        stat.channel_id,
+        stat.dsp_id,
+        stat.slot_id,
+        stat.dsp_slot_id,
+        IFNULL(SUM(stat.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(stat.effective_res_smt), 0) AS effectiveResSmt,
+        IFNULL(SUM(stat.res_smt), 0) AS resSmt,
+        IFNULL(SUM(stat.win_smt), 0) AS winSmt,
+        IFNULL(SUM(stat.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(stat.show_smt), 0) AS showSmt,
+        IFNULL(SUM(stat.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(stat.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(stat.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(stat.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(stat.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(stat.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(stat.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(stat.aie_smt), 0) AS aieSmt,
+        IFNULL(SUM(stat.dau_req_smt),0) AS dauSlotReqSmt,
+        IFNULL(ROUND(SUM(stat.bid_price) / 10000000,2), 0) AS bidPrice,
+        IFNULL(ROUND(SUM(stat.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(stat.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(stat.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(stat.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(stat.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / sum(stat.uni_clk_smt),2), 0) AS cpcPrice,
+
+        IFNULL(CONCAT(ROUND(SUM( stat.res_smt ) / SUM( stat.req_smt )* 100, 2),'%'), '0.00%') AS fillingRate,
+        IFNULL(CONCAT(ROUND(SUM( stat.uni_clk_smt )/ SUM( stat.uni_show_smt )* 100, 2),'%'), '0.00%') AS clickRate,
+        IFNULL(CONCAT(ROUND(SUM( stat.dp_smt )/ SUM( stat.dp_clk_smt )* 100, 2),'%'), '0.00%') AS dpRate,
+        IFNULL(CONCAT(ROUND( SUM( stat.uni_show_smt )/ SUM( stat.res_smt )* 100, 2 ),'%'), '0.00%' ) AS showRat,
+        IFNULL(CONCAT(ROUND(SUM(stat.uni_win_smt)/ SUM(stat.res_smt)* 100, 2),'%'), '0.00%') AS bidRate, <!-- 新增竞得率 -->
+
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / SUM( stat.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        IFNULL(ROUND(ROUND(SUM(stat.auction_price) / 10000000 , 2) / SUM(stat.uni_show_smt) * 1000,2), 0) AS
+        channelEcpm, <!-- 新增渠道ecpm -->
+        IFNULL( ROUND( ROUND( SUM( stat.win_price) / 10000000, 2 ) - SUM( stat.auction_price ) / 10000000, 2 ), 0 ) AS
+        profit,
+        IFNULL(ROUND(SUM(stat.req_duration)/SUM(stat.res_smt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(stat.deeplink_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(stat.timeout_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM (
+        SELECT
+
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            time_hour AS reportTime,
+        </if>
+
+
+        channel_id,
+        dsp_id,
+        slot_id,
+        dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS req_smt,
+        IFNULL(SUM(wrm.effective_res_smt), 0) AS effective_res_smt,
+        IFNULL(SUM(wrm.res_smt), 0) AS res_smt,
+        IFNULL(SUM(wrm.win_smt), 0) AS win_smt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uni_win_smt,
+        IFNULL(SUM(wrm.show_smt), 0) AS show_smt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uni_show_smt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clk_smt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uni_clk_smt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dp_smt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS ads_smt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS ade_smt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS ais_smt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aie_smt,
+        IFNULL(SUM(wrm.dau_req_smt),0) AS dau_req_smt,
+        IFNULL(SUM(wrm.bid_price), 0) AS bid_price,
+        IFNULL(SUM(wrm.base_price), 0) AS base_price,
+        IFNULL(SUM(wrm.real_bid_price), 0) AS real_bid_price,
+        IFNULL(SUM(wrm.auction_price), 0) AS auction_price,
+        IFNULL(SUM(wrm.win_price), 0) AS win_price,
+        IFNULL(SUM(wrm.bid_dsp_price), 0) AS bid_dsp_price,
+        IFNULL(SUM(wrm.req_duration), 0) AS req_duration,
+        IFNULL(SUM(wrm.timeout_number), 0) AS timeout_number,
+        IFNULL(SUM(wrm.deeplink_number), 0) AS deeplink_number,
+        IFNULL(SUM(wrm.dp_clk_smt), 0) AS dp_clk_smt
+        FROM web_report_mat${year} AS wrm
+        WHERE
+        wrm.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+        <if test="req.channelId != null and req.channelId != ''">
+            and wrm.channel_id = #{req.channelId}
+        </if>
+        <if test="req.dspId != null">
+            and wrm.dsp_id=#{req.dspId}
+        </if>
+        <if test="req.slotIdList != null and req.slotIdList != ''">
+            and wrm.slot_id IN (${req.slotIdList})
+        </if>
+        <if test="req.dspSlotIdList != null and req.dspSlotIdList != ''">
+            and wrm.dsp_slot_id IN (${req.dspSlotIdList})
+        </if>
+        GROUP BY channel_id,dsp_id,dsp_slot_id,slot_id
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            ,time_hour
+        </if>
+        ) AS stat
+        INNER JOIN web_user_channel AS wuc USING (channel_id)
+        INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        INNER JOIN web_slot_info AS ws USING (slot_id)
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        <if test="req.appType != null">
+            AND wsd.app_type = #{req.appType}
+        </if>
+        )
+        INNER JOIN web_slot_flow AS wsf ON (ws.slot_id = wsf.slot_id AND wsd.dsp_slot_id = wsf.dsp_slot_id)
+        <where>
+            <if test="req.budget != null and req.budget != ''">
+                FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.slotTypeId != null and req.slotTypeId != 0">
+                AND ws.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.dspSlotCode != null and req.dspSlotCode != ''">
+                AND CONCAT(wsd.dsp_slot_code) LIKE CONCAT('%', #{req.dspSlotCode}, '%')
+            </if>
+        </where>
+        GROUP BY
+        stat.channel_id,stat.slot_id,stat.dsp_id
+        <if test="(req.isHour != null or req.isDay != null) and (req.isHour == 1 or req.isDay == 1)">
+            ,stat.reportTime
+        </if>
+    </select>
+    <select id="getDownChannelReportList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.DownChannelReportRes">
+        SELECT
+        channel_name,
+        dsp_name,
+        slot_name,
+        dsp_slot_name,
+        wsf.flow_size AS flowSize,
+        CASE wsd.slot_type_id WHEN 1 THEN '横幅' WHEN 2 THEN '开屏' WHEN 3 THEN '插屏' WHEN 4 THEN '原生' ELSE '视频' END AS
+        slotType,
+        CASE wsd.app_type WHEN 1 THEN 'ANDROID' WHEN 2 THEN 'IOS' WHEN 3 THEN '鸿蒙' WHEN 4 THEN '其他' ELSE '其他' END AS
+        appType,
+        stat.*
+        FROM (
+        SELECT
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            time_hour AS reportTime,
+        </if>
+        channel_id,
+        dsp_id,
+        slot_id,
+        dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(wrm.res_smt), 0) AS resSmt,
+        IFNULL(SUM(wrm.effective_res_smt), 0) AS effectiveResSmt,
+        IFNULL(SUM(wrm.win_smt), 0) AS winSmt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(wrm.show_smt), 0) AS showSmt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aieSmt,
+        IFNULL(SUM(wrm.dau_req_smt),0) AS dauSlotReqSmt,
+        IFNULL(ROUND(SUM(wrm.bid_price) / 10000000,2), 0) AS bidPrice,
+        IFNULL(ROUND(SUM(wrm.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(wrm.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(wrm.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(wrm.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(wrm.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / sum(wrm.uni_clk_smt),2), 0) AS cpcPrice,
+
+        IFNULL(CONCAT(ROUND(SUM( wrm.res_smt ) / SUM( wrm.req_smt )* 100, 2),'%'), '0.00%') AS fillingRate,
+        IFNULL(CONCAT(ROUND(SUM( wrm.uni_clk_smt )/ SUM( wrm.uni_show_smt )* 100, 2),'%'), '0.00%') AS clickRate,
+        IFNULL(CONCAT(ROUND(SUM( wrm.dp_smt )/ SUM( wrm.dp_clk_smt )* 100, 2),'%'), '0.00%') AS dpRate,
+        IFNULL(CONCAT(ROUND( SUM( wrm.uni_show_smt )/ SUM( wrm.res_smt )* 100, 2 ),'%'), '0.00%' ) AS showRat,
+        IFNULL(CONCAT(ROUND(SUM(wrm.uni_win_smt)/ SUM(wrm.res_smt)* 100, 2),'%'), '0.00%') AS bidRate, <!-- 新增竞得率 -->
+
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / SUM( wrm.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        IFNULL(ROUND(ROUND(SUM(wrm.auction_price) / 10000000 , 2) / SUM(wrm.uni_show_smt) * 1000,2), 0) AS
+        channelEcpm, <!-- 新增渠道ecpm -->
+        IFNULL( ROUND( ROUND( SUM( wrm.win_price) / 10000000, 2 ) - SUM( wrm.auction_price ) / 10000000, 2 ), 0 ) AS
+        profit,
+        IFNULL(ROUND(SUM(wrm.req_duration)/SUM(wrm.res_smt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(wrm.deeplink_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(wrm.timeout_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM web_report_mat${year} AS wrm
+        WHERE
+        wrm.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+        <if test="req.channelId != null and req.channelId != ''">
+            and wrm.channel_id = #{req.channelId}
+        </if>
+        <if test="req.dspId != null">
+            and wrm.dsp_id=#{req.dspId}
+        </if>
+        <if test="req.slotIdList != null and req.slotIdList != ''">
+            and wrm.slot_id IN (${req.slotIdList})
+        </if>
+        <if test="req.dspSlotIdList != null and req.dspSlotIdList != ''">
+            and wrm.dsp_slot_id IN (${req.dspSlotIdList})
+        </if>
+        <if test="req.timeHour != null and req.timeHour != ''">
+            and wrm.time_hour = #{req.timeHour}
+        </if>
+        GROUP BY channel_id
+        <if test="req.tag == null">
+            ,dsp_id,slot_id
+        </if>
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            ,time_hour
+        </if>
+        ) AS stat
+        INNER JOIN web_user_channel AS wuc USING (channel_id)
+        INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        INNER JOIN web_slot_info AS ws USING (slot_id)
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        <if test="req.appType != null">
+            AND wsd.app_type = #{req.appType}
+        </if>
+        )
+        LEFT JOIN web_slot_flow AS wsf ON (ws.slot_id = wsf.slot_id AND wsd.dsp_slot_id = wsf.dsp_slot_id)
+        <where>
+            <if test="req.budget != null and req.budget != ''">
+                FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.slotTypeId != null and req.slotTypeId != 0">
+                AND ws.slot_type_id = #{req.slotTypeId}
+            </if>
+            <if test="req.dspSlotCode != null and req.dspSlotCode != ''">
+                AND CONCAT(wsd.dsp_slot_code) LIKE CONCAT('%', #{req.dspSlotCode}, '%')
+            </if>
+        </where>
+    </select>
+    <select id="getDownDspReportList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.DownDspReportRes">
+        SELECT
+        dsp_slot_name as dspSlotName,
+        dsp_name AS dspName,
+        dsp_slot_code AS dspSlotCode,
+        CASE wsd.slot_type_id WHEN 1 THEN '横幅' WHEN 2 THEN '开屏' WHEN 3 THEN '插屏' WHEN 4 THEN '原生' ELSE '视频' END AS
+        slotType,
+        CASE wsd.app_type WHEN 1 THEN 'ANDROID' WHEN 2 THEN 'IOS' WHEN 3 THEN '鸿蒙' WHEN 4 THEN '其他' ELSE '其他' END AS
+        appType,
+        stat.*
+        FROM (
+        SELECT
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            wrm.time_hour AS reportTime,
+        </if>
+        dsp_id,
+        dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(wrm.effective_res_smt), 0) AS effectiveResSmt,
+        IFNULL(SUM(wrm.res_smt), 0) AS resSmt,
+        IFNULL(SUM(wrm.win_smt), 0) AS winSmt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(wrm.show_smt), 0) AS showSmt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aieSmt,
+        IFNULL(SUM(wrm.dau_dsp_slot_req_smt), 0) AS dauDspSlotReqSmt,
+        IFNULL(ROUND(SUM(wrm.bid_price) / 10000000,2), 0) AS bidPrice,
+        IFNULL(ROUND(SUM(wrm.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(wrm.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(wrm.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(wrm.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(wrm.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / sum(wrm.uni_clk_smt),2), 0) AS cpcPrice,
+
+        IFNULL(CONCAT(ROUND(SUM( wrm.res_smt ) / SUM( wrm.req_smt )* 100, 2),'%'), '0.00%') AS fillingRate,
+        IFNULL(CONCAT(ROUND(SUM( wrm.uni_clk_smt )/ SUM( wrm.uni_show_smt )* 100, 2),'%'), '0.00%') AS clickRate,
+        IFNULL(CONCAT(ROUND(SUM( wrm.dp_smt )/ SUM( wrm.dp_clk_smt )* 100, 2),'%'), '0.00%') AS dpRate,
+        IFNULL(CONCAT(ROUND( SUM( wrm.uni_show_smt )/ SUM( wrm.res_smt )* 100, 2 ),'%'), '0.00%' ) AS showRat,
+        IFNULL(CONCAT(ROUND(SUM(wrm.uni_win_smt)/ SUM(wrm.res_smt)* 100, 2),'%'), '0.00%') AS bidRate, <!-- 新增竞得率 -->
+
+        IFNULL(ROUND(ROUND(SUM(wrm.auction_price) / 10000000 , 2) / SUM(wrm.uni_show_smt) * 1000,2), 0) AS
+        channelEcpm, <!-- 新增渠道ecpm -->
+        IFNULL(ROUND(SUM(wrm.win_price - wrm.auction_price) / 10000000 , 2), 0) AS profit,
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / SUM( wrm.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        IFNULL(ROUND(SUM(wrm.req_duration)/SUM(wrm.res_smt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(wrm.deeplink_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(wrm.timeout_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM web_report_mat${year} AS wrm
+        WHERE
+        wrm.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+        <if test="req.dspId != null">
+            and wrm.dsp_id=#{req.dspId}
+        </if>
+        <if test="req.dspSlotIdList != null and req.dspSlotIdList != ''">
+            and wrm.dsp_slot_id IN (${req.dspSlotIdList})
+        </if>
+        GROUP BY dsp_id,dsp_slot_id
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            ,time_hour
+        </if>
+        ) AS stat
+        INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        <if test="req.tag != null and req.tag != ''">
+            AND wsd.tag = #{req.tag}
+        </if>
+        <if test="req.appType != null">
+            AND wsd.app_type = #{req.appType}
+        </if>
+        )
+        <where>
+            <if test="req.budget != null and req.budget != ''">
+                FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.slotTypeId != null">
+                AND wsd.slot_type_id = #{req.slotTypeId}
+            </if>
+        </where>
+    </select>
+    <select id="getDownDspReportBudgetList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.DownDspReportRes">
+        SELECT
+        dsp_name AS dspName,
+        dsp_slot_name AS dspSlotName,
+        dsp_slot_code AS dspSlotCode,
+        stat.dsp_id,
+        stat.dsp_slot_id,
+        CASE wsd.slot_type_id WHEN 1 THEN '横幅' WHEN 2 THEN '开屏' WHEN 3 THEN '插屏' WHEN 4 THEN '原生' ELSE '视频' END AS
+        slotType,
+        CASE wsd.app_type WHEN 1 THEN 'ANDROID' WHEN 2 THEN 'IOS' WHEN 3 THEN '鸿蒙' WHEN 4 THEN '其他' ELSE '其他' END AS
+        appType,
+        stat.reportTime,
+        IFNULL(SUM(stat.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(stat.effective_res_smt), 0) AS effectiveResSmt,
+        IFNULL(SUM(stat.res_smt), 0) AS resSmt,
+        IFNULL(SUM(stat.win_smt), 0) AS winSmt,
+        IFNULL(SUM(stat.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(stat.show_smt), 0) AS showSmt,
+        IFNULL(SUM(stat.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(stat.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(stat.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(stat.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(stat.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(stat.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(stat.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(stat.aie_smt), 0) AS aieSmt,
+        IFNULL(SUM(stat.dau_dsp_slot_req_smt), 0) AS dauDspSlotReqSmt,
+        IFNULL(ROUND(SUM(stat.bid_price) / 10000000,2), 0) AS bidPrice,
+        IFNULL(ROUND(SUM(stat.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(stat.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(stat.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(stat.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(stat.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / sum(stat.uni_clk_smt),2), 0) AS cpcPrice,
+
+
+        IFNULL(CONCAT(ROUND(SUM( stat.res_smt ) / SUM( stat.req_smt )* 100, 2),'%'), '0.00%') AS fillingRate,
+        IFNULL(CONCAT(ROUND(SUM( stat.uni_clk_smt )/ SUM( stat.uni_show_smt )* 100, 2),'%'), '0.00%') AS clickRate,
+        IFNULL(CONCAT(ROUND(SUM( stat.dp_smt )/ SUM( stat.dp_clk_smt )* 100, 2),'%'), '0.00%') AS dpRate,
+        IFNULL(CONCAT(ROUND( SUM( stat.uni_show_smt )/ SUM( stat.res_smt )* 100, 2 ),'%'), '0.00%' ) AS showRat,
+        IFNULL(CONCAT(ROUND(SUM(stat.uni_win_smt)/ SUM(stat.res_smt)* 100, 2),'%'), '0.00%') AS bidRate, <!-- 新增竞得率 -->
+
+
+        IFNULL(ROUND(ROUND(SUM(stat.auction_price) / 10000000 , 2) / SUM(stat.uni_show_smt) * 1000,2), 0) AS
+        channelEcpm, <!-- 新增渠道ecpm -->
+        IFNULL(ROUND(SUM(stat.win_price - stat.auction_price) / 10000000 , 2), 0) AS profit,
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / SUM( stat.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        IFNULL(ROUND(SUM(stat.req_duration)/SUM(stat.res_smt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(stat.deeplink_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(stat.timeout_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM (
+        SELECT
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            wrm.time_hour AS reportTime,
+        </if>
+        dsp_id,
+        dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS req_smt,
+        IFNULL(SUM(wrm.effective_res_smt), 0) AS effective_res_smt,
+        IFNULL(SUM(wrm.res_smt), 0) AS res_smt,
+        IFNULL(SUM(wrm.win_smt), 0) AS win_smt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uni_win_smt,
+        IFNULL(SUM(wrm.show_smt), 0) AS show_smt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uni_show_smt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clk_smt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uni_clk_smt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dp_smt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS ads_smt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS ade_smt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS ais_smt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aie_smt,
+        IFNULL(SUM(wrm.bid_price), 0) AS bid_price,
+        IFNULL(SUM(wrm.base_price), 0) AS base_price,
+        IFNULL(SUM(wrm.real_bid_price), 0) AS real_bid_price,
+        IFNULL(SUM(wrm.auction_price), 0) AS auction_price,
+        IFNULL(SUM(wrm.win_price), 0) AS win_price,
+        IFNULL(SUM(wrm.bid_dsp_price), 0) AS bid_dsp_price,
+        IFNULL(SUM(wrm.req_duration), 0) AS req_duration,
+        IFNULL(SUM(wrm.timeout_number), 0) AS timeout_number,
+        IFNULL(SUM(wrm.deeplink_number), 0) AS deeplink_number,
+        IFNULL(SUM(wrm.dp_clk_smt), 0) AS dp_clk_smt,
+        IFNULL(SUM(wrm.dau_dsp_slot_req_smt), 0) AS dau_dsp_slot_req_smt
+        FROM web_report_mat${year} AS wrm
+        WHERE
+        wrm.time_hour BETWEEN CONCAT(#{req.startTime}, '00') AND CONCAT(#{req.endTime}, '23')
+        <if test="req.dspId != null">
+            and wrm.dsp_id=#{req.dspId}
+        </if>
+        <if test="req.dspSlotIdList != null and req.dspSlotIdList != ''">
+            and wrm.dsp_slot_id IN (${req.dspSlotIdList})
+        </if>
+        GROUP BY dsp_id,dsp_slot_id
+        <if test="req.isDay != null and req.isDay == 1 and (req.isHour == null or req.isHour != 1) and (req.isMonth == null or req.isMonth != 1)">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1 and (req.isHour == null or req.isHour != 1)">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        <if test="req.isHour != null and req.isHour == 1">
+            ,time_hour
+        </if>
+        ) AS stat
+        INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        <if test="req.tag != null and req.tag != ''">
+            AND wsd.tag = #{req.tag}
+        </if>
+        <if test="req.appType != null">
+            AND wsd.app_type = #{req.appType}
+        </if>
+        )
+        <where>
+            <if test="req.budget != null and req.budget != ''">
+                FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.slotTypeId != null">
+                AND wsd.slot_type_id = #{req.slotTypeId}
+            </if>
+        </where>
+        GROUP BY
+        stat.reportTime,stat.dsp_id,stat.dsp_slot_id
+    </select>
+    <select id="getDownChannelDetailReportBudgetList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.DownChannelDetailReportRes">
+        SELECT
+        dsp_name,
+        channel_name,
+        wsi.slot_name,
+        wsd.dsp_slot_name,
+        wsd.dsp_slot_code,
+        wsf.flow_size AS flowSize,
+        <if test="(req.isDayHourMonth != null and req.isDayHourMonth == 1) or (req.isDayHourMonth != null and req.isDayHourMonth == 2) or (req.isDayHourMonth != null and req.isDayHourMonth == 3)">
+            stat.reportTime,
+        </if>
+        stat.channel_id,
+        stat.dsp_id,
+        stat.app_id,
+        stat.slot_id,
+        stat.dsp_slot_id,
+        CASE wsd.slot_type_id WHEN 1 THEN '横幅' WHEN 2 THEN '开屏' WHEN 3 THEN '插屏' WHEN 4 THEN '原生' ELSE '视频' END AS
+        slotType,
+        CASE wsd.app_type WHEN 1 THEN 'ANDROID' WHEN 2 THEN 'IOS' WHEN 3 THEN '鸿蒙' WHEN 4 THEN '其他' ELSE '其他' END AS
+        appType,
+        IFNULL(SUM(stat.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(stat.effective_res_smt), 0) AS effectiveResSmt,
+        IFNULL(SUM(stat.res_smt), 0) AS resSmt,
+        IFNULL(SUM(stat.win_smt), 0) AS winSmt,
+        IFNULL(SUM(stat.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(stat.show_smt), 0) AS showSmt,
+        IFNULL(SUM(stat.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(stat.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(stat.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(stat.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(stat.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(stat.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(stat.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(stat.aie_smt), 0) AS aieSmt,
+        IFNULL(SUM(stat.dau_req_smt), 0) AS dauReqSmt,
+        IFNULL(ROUND(SUM(stat.bid_price) / 10000000,2), 0) AS bidrice,
+        IFNULL(ROUND(SUM(stat.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(stat.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(stat.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(stat.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(stat.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / sum(stat.uni_clk_smt),2), 0) AS cpcPrice,
+
+
+        IFNULL(CONCAT(ROUND(SUM(stat.res_smt ) / SUM(stat.req_smt )* 100, 2),'%'), '0.00%') AS fillingRate,
+        IFNULL(CONCAT(ROUND(SUM(stat.uni_clk_smt )/ SUM(stat.uni_show_smt )* 100, 2),'%'), '0.00%') AS clickRate,
+        IFNULL(CONCAT(ROUND(SUM(stat.dp_smt ) / SUM( stat.dp_clk_smt )* 100, 2),'%'), '0.00%') AS dpRate,
+        IFNULL(CONCAT(ROUND(SUM(stat.uni_show_smt )/ SUM(stat.res_smt)* 100, 2 ),'%'), '0.00%' ) AS showRat,
+        IFNULL(CONCAT(ROUND(SUM(stat.uni_win_smt)/ SUM(stat.res_smt)* 100, 2),'%'), '0.00%') AS bidRate, <!-- 新增竞得率 -->
+
+
+        IFNULL(CONCAT(ROUND( SUM(stat.deeplink_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(stat.timeout_number) / SUM(stat.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion,
+
+
+        IFNULL(ROUND( ROUND( SUM( stat.win_price) / 10000000, 2 ) - SUM( stat.auction_price ) / 10000000, 2 ), 0 ) AS
+        profit,
+        IFNULL(ROUND(ROUND(SUM(stat.win_price) / 10000000,2) / SUM( stat.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        IFNULL(ROUND(ROUND(SUM(stat.auction_price) / 10000000,2) / SUM( stat.uni_show_smt ) * 1000, 2),0) AS
+        channelEcpm,
+        IFNULL(ROUND(SUM(stat.req_duration)/SUM(stat.res_smt),0), 0) AS time
+        FROM (
+        SELECT
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 1">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 2">
+            wrm.time_hour AS reportTime,
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 3">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        channel_id,dsp_id,app_id,slot_id,dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS req_smt,
+        IFNULL(SUM(wrm.effective_res_smt), 0) AS effective_res_smt,
+        IFNULL(SUM(wrm.res_smt), 0) AS res_smt,
+        IFNULL(SUM(wrm.win_smt), 0) AS win_smt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uni_win_smt,
+        IFNULL(SUM(wrm.show_smt), 0) AS show_smt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uni_show_smt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clk_smt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uni_clk_smt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dp_smt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS ads_smt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS ade_smt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS ais_smt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aie_smt,
+        IFNULL(SUM(wrm.dau_req_smt), 0) AS dau_req_smt,
+        IFNULL(SUM(wrm.bid_price), 0) AS bid_price,
+        IFNULL(SUM(wrm.base_price), 0) AS base_price,
+        IFNULL(SUM(wrm.real_bid_price), 0) AS real_bid_price,
+        IFNULL(SUM(wrm.auction_price), 0) AS auction_price,
+        IFNULL(SUM(wrm.win_price), 0) AS win_price,
+        IFNULL(SUM(wrm.bid_dsp_price), 0) AS bid_dsp_price,
+        IFNULL(SUM(wrm.req_duration), 0) AS req_duration,
+        IFNULL(SUM(wrm.timeout_number), 0) AS timeout_number,
+        IFNULL(SUM(wrm.deeplink_number), 0) AS deeplink_number,
+        IFNULL(SUM(wrm.dp_clk_smt), 0) AS dp_clk_smt
+        FROM web_report_mat${year} AS wrm
+        <where>
+            <if test="(req.isDayHourMonth != null and req.isDayHourMonth == 1) or (req.isDayHourMonth == null or req.isDayHourMonth == 0)">
+                wrm.time_hour BETWEEN CONCAT(#{req.startTime},'00') AND CONCAT(#{req.endTime},'23')
+            </if>
+            <if test="req.isDayHourMonth != null and req.isDayHourMonth == 2">
+                AND wrm.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.isDayHourMonth != null and req.isDayHourMonth == 3">
+                AND LEFT(wrm.time_hour,6) BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.dspId != null">
+                and wrm.dsp_id=#{req.dspId}
+            </if>
+            <if test="req.channelId != null and req.channelId != ''">
+                and wrm.channel_id = #{req.channelId}
+            </if>
+            <if test="req.slotIdList != null and req.slotIdList != ''">
+                and wrm.slot_id IN (${req.slotIdList})
+            </if>
+            <if test="req.dspSlotIdList != null and req.dspSlotIdList != ''">
+                and wrm.dsp_slot_id IN (${req.dspSlotIdList})
+            </if>
+        </where>
+        GROUP BY channel_id,dsp_id,app_id,slot_id,dsp_slot_id,dsp_id
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 1">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 2">
+            ,wrm.time_hour
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 3">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        ) AS stat
+        INNER JOIN web_slot_info AS wsi USING (slot_id)
+        INNER JOIN web_user_dsp AS wud ON wud.dsp_id = stat.dsp_id
+        INNER JOIN web_user_channel AS wuc ON wuc.channel_id = stat.channel_id
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        <if test="req.appType != null">
+            AND wsd.app_type = #{req.appType}
+        </if>
+        )
+        INNER JOIN web_slot_flow AS wsf ON (wsi.slot_id = wsf.slot_id AND wsd.dsp_slot_id = wsf.dsp_slot_id)
+        <where>
+            <if test="req.budget != null and req.budget != ''">
+                FIND_IN_SET(#{req.budget},wsd.budget)
+            </if>
+            <if test="req.slotTypeId != null and req.slotTypeId != ''">
+                and wsd.slot_type_id = #{req.slotTypeId}
+            </if>
+        </where>
+        GROUP BY stat.channel_id,stat.dsp_id,stat.app_id,stat.slot_id,stat.dsp_slot_id,stat.dsp_id
+        <if test="(req.isDayHourMonth != null and req.isDayHourMonth == 1) or (req.isDayHourMonth != null and req.isDayHourMonth == 2) or (req.isDayHourMonth != null and req.isDayHourMonth == 3)">
+            ,stat.reportTime
+        </if>
+        ORDER BY showSmt DESC
+    </select>
+    <select id="getDownChannelDetailReportList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.DownChannelDetailReportRes">
+        SELECT
+        dsp_name,
+        channel_name,
+        wsi.slot_name,
+        wsd.dsp_slot_name,
+        wsd.dsp_slot_code,
+        CASE wsd.slot_type_id WHEN 1 THEN '横幅' WHEN 2 THEN '开屏' WHEN 3 THEN '插屏' WHEN 4 THEN '原生' ELSE '视频' END AS
+        slotType,
+        CASE wsd.app_type WHEN 1 THEN 'ANDROID' WHEN 2 THEN 'IOS' WHEN 3 THEN '鸿蒙' WHEN 4 THEN '其他' ELSE '其他' END AS
+        appType,
+        wsf.flow_size AS flowSize,
+        stat.*
+        FROM (
+        SELECT
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 1">
+            LEFT(wrm.time_hour,8) AS reportTime,
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 2">
+            wrm.time_hour AS reportTime,
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 3">
+            LEFT(wrm.time_hour,6) AS reportTime,
+        </if>
+        channel_id,dsp_id,app_id,slot_id,dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(wrm.effective_res_smt), 0) AS effectiveResSmt,
+        IFNULL(SUM(wrm.res_smt), 0) AS resSmt,
+        IFNULL(SUM(wrm.win_smt), 0) AS winSmt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(wrm.show_smt), 0) AS showSmt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aieSmt,
+        IFNULL(SUM(wrm.dau_req_smt), 0) AS dauReqSmt,
+        IFNULL(ROUND(SUM(wrm.bid_price) / 10000000,2), 0) AS bidrice,
+        IFNULL(ROUND(SUM(wrm.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(wrm.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(wrm.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(wrm.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(wrm.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice,
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / sum(wrm.uni_clk_smt),2), 0) AS cpcPrice,
+        IFNULL(ROUND(ROUND(SUM(wrm.win_price) / 10000000,2) / SUM( wrm.uni_show_smt ) * 1000, 2),0) AS ecpmAverage,
+        IFNULL(ROUND(ROUND( SUM( wrm.win_price) / 10000000, 2 ) - SUM( wrm.auction_price ) / 10000000, 2 ), 0 ) AS
+        profit,
+
+
+        IFNULL(CONCAT(ROUND(SUM(wrm.res_smt ) / SUM(wrm.req_smt )* 100, 2),'%'), '0.00%') AS fillingRate,
+        IFNULL(CONCAT(ROUND(SUM(wrm.uni_clk_smt )/ SUM(wrm.uni_show_smt )* 100, 2),'%'), '0.00%') AS clickRate,
+        IFNULL(CONCAT(ROUND(SUM(wrm.dp_smt ) / SUM( wrm.dp_clk_smt )* 100, 2),'%'), '0.00%') AS dpRate,
+        IFNULL(CONCAT(ROUND(SUM(wrm.uni_show_smt )/ SUM(wrm.res_smt)* 100, 2 ),'%'), '0.00%' ) AS showRat,
+        IFNULL(CONCAT(ROUND(SUM(wrm.uni_win_smt)/ SUM(wrm.res_smt)* 100, 2),'%'), '0.00%') AS bidRate, <!-- 新增竞得率 -->
+
+
+        IFNULL(ROUND(ROUND(SUM(wrm.auction_price) / 10000000,2) / SUM( wrm.uni_show_smt ) * 1000, 2),0) AS channelEcpm,
+        IFNULL(ROUND(SUM(wrm.req_duration)/SUM(wrm.res_smt),0), 0) AS time,
+        IFNULL(CONCAT(ROUND( SUM(wrm.deeplink_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        deeplinkNumberProportion,
+        IFNULL(CONCAT(ROUND( SUM(wrm.timeout_number) / SUM(wrm.res_smt) * 100, 2),'','%'),'0.00%') as
+        timeoutNumberProportion
+        FROM web_report_mat${year} AS wrm
+        <where>
+            <if test="(req.isDayHourMonth != null and req.isDayHourMonth == 1) or (req.isDayHourMonth == null or req.isDayHourMonth == 0)">
+                wrm.time_hour BETWEEN CONCAT(#{req.startTime},'00') AND CONCAT(#{req.endTime},'23')
+            </if>
+            <if test="req.isDayHourMonth != null and req.isDayHourMonth == 2">
+                AND wrm.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.isDayHourMonth != null and req.isDayHourMonth == 3">
+                AND LEFT(wrm.time_hour,6) BETWEEN LEFT(#{req.startTime},6) AND LEFT(#{req.endTime},6)
+            </if>
+            <if test="req.dspId != null">
+                and wrm.dsp_id=#{req.dspId}
+            </if>
+            <if test="req.channelId != null and req.channelId != ''">
+                and wrm.channel_id = #{req.channelId}
+            </if>
+            <if test="req.slotIdList != null and req.slotIdList != ''">
+                and wrm.slot_id IN (${req.slotIdList})
+            </if>
+            <if test="req.dspSlotIdList != null and req.dspSlotIdList != ''">
+                and wrm.dsp_slot_id IN (${req.dspSlotIdList})
+            </if>
+        </where>
+        GROUP BY channel_id,dsp_id,app_id,slot_id,dsp_slot_id,dsp_id
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 1">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 2">
+            ,wrm.time_hour
+        </if>
+        <if test="req.isDayHourMonth != null and req.isDayHourMonth == 3">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        ) AS stat
+        INNER JOIN web_slot_info AS wsi USING (slot_id)
+        INNER JOIN web_user_dsp AS wud ON wud.dsp_id = stat.dsp_id
+        INNER JOIN web_user_channel AS wuc ON wuc.channel_id = stat.channel_id
+        INNER JOIN web_slot_dsp AS wsd ON (stat.dsp_slot_id = wsd.dsp_slot_id
+        <if test="req.remark != null and req.remark != ''">
+            AND CONCAT(wsd.remark) LIKE CONCAT('%', #{req.remark}, '%')
+        </if>
+        <if test="req.appType != null">
+            AND wsd.app_type = #{req.appType}
+        </if>
+        )
+        LEFT JOIN web_slot_flow AS wsf ON (wsi.slot_id = wsf.slot_id AND wsd.dsp_slot_id = wsf.dsp_slot_id)
+        <where>
+            <if test="req.slotTypeId != null and req.slotTypeId != ''">
+                and wsd.slot_type_id = #{req.slotTypeId}
+            </if>
+        </where>
+        ORDER BY showSmt DESC
+    </select>
+
+
+    <select id="getReportOne" resultType="com.dezhong.adx.admin.dao.entity.ReportMat">
+        SELECT
+        wrm.time_hour AS timeHour,
+        wrm.channel_id,wrm.dsp_id,wrm.app_id,wrm.slot_id,wrm.dsp_slot_id,
+        IFNULL(SUM(wrm.req_smt), 0) AS reqSmt,
+        IFNULL(SUM(wrm.res_smt), 0) AS resSmt,
+        IFNULL(SUM(wrm.win_smt), 0) AS winSmt,
+        IFNULL(SUM(wrm.uni_win_smt), 0) AS uniWinSmt,
+        IFNULL(SUM(wrm.show_smt), 0) AS showSmt,
+        IFNULL(SUM(wrm.uni_show_smt), 0) AS uniShowSmt,
+        IFNULL(SUM(wrm.clk_smt), 0) AS clkSmt,
+        IFNULL(SUM(wrm.uni_clk_smt), 0) AS uniClkSmt,
+        IFNULL(SUM(wrm.dp_smt), 0) AS dpSmt,
+        IFNULL(SUM(wrm.ads_smt), 0) AS adsSmt,
+        IFNULL(SUM(wrm.ade_smt), 0) AS adeSmt,
+        IFNULL(SUM(wrm.ais_smt), 0) AS aisSmt,
+        IFNULL(SUM(wrm.aie_smt), 0) AS aieSmt,
+        IFNULL(ROUND(SUM(wrm.bid_price) / 10000000,2), 0) AS bidPrice,
+        IFNULL(ROUND(SUM(wrm.base_price) / 10000000,2), 0) AS basePrice,
+        IFNULL(ROUND(SUM(wrm.real_bid_price) / 10000000,2), 0) AS realBidPrice,
+        IFNULL(ROUND(SUM(wrm.auction_price) / 10000000,2), 0) AS auctionPrice,
+        IFNULL(ROUND(SUM(wrm.win_price) / 10000000,2), 0) AS winPrice,
+        IFNULL(ROUND(SUM(wrm.bid_dsp_price) / 10000000,2), 0) AS bidDspPrice
+        FROM web_report_mat AS wrm
+        <where>
+            <if test="req != null and req != ''">
+                AND wrm.time_hour = #{req}
+            </if>
+        </where>
+        GROUP BY wrm.time_hour
+    </select>
+    <select id="dauInspect" resultType="com.dezhong.adx.admin.controller.bean.res.report.SlotDauNum">
+        SELECT
+        wrm.slot_id as slotId,
+        sum(wrm.dau_slot_req_smt) as dauNum,
+        wsi.slot_name as slotName
+        FROM
+        web_report_mat as wrm
+        left join web_slot_info as wsi on wsi.slot_id = wrm.slot_id
+        WHERE
+        <foreach item="item" index="index" collection="req.slotIdList" open="wrm.slot_id in (" separator="," close=")">
+            #{item}
+        </foreach>
+        and time_hour BETWEEN CONCAT('20221001', '00') AND CONCAT('20221130', '23')
+        group by wrm.slot_id
+    </select>
+    <select id="getSubjectMatData"
+            resultType="com.dezhong.adx.admin.controller.bean.res.subject.GetSubjectMatDataRes">
+        SELECT
+        wsi.subject_name AS subjectName,
+        stat.timeHour,
+        IFNULL( SUM( stat.reqSmt ), 0 ) AS reqSmt,
+        IFNULL( SUM( stat.resSmt ), 0 ) AS resSmt,
+        IFNULL( SUM( stat.uniShowSmt ), 0 ) AS uniShowSmt,
+        IFNULL( ROUND( SUM( stat.uniShowSmt ) / SUM( stat.resSmt ) * 100, 2 ), 0 ) AS showRat,
+        IFNULL( SUM( stat.uniClkSmt ), 0 ) AS uniClkSmt,
+        IFNULL( ROUND( SUM( stat.uniClkSmt ) / SUM( stat.uniShowSmt ) * 100, 2 ), 0 ) AS clickRate,
+        IFNULL( ROUND( SUM( stat.auctionPrice ) / 10000000, 2 ), 0 ) AS auctionPrice,
+        IFNULL(
+        ROUND( ROUND( SUM( stat.auctionPrice ) / 10000000, 2 ) / SUM( stat.uniShowSmt ) * 1000, 2 ),
+        0
+        ) AS channelEcpm,
+        IFNULL(ROUND(SUM(stat.winPrice) / 10000000,2), 0) AS winPrice,
+        IFNULL(
+        ROUND( ROUND( SUM( stat.winPrice ) / 10000000, 2 ) / SUM( stat.uniShowSmt ) * 1000, 2 ),
+        0
+        ) AS ecpmAverage,
+        IFNULL( ROUND( SUM( stat.winPrice - stat.auctionPrice ) / 10000000, 2 ), 0 ) AS profit,
+        IFNULL(CONCAT(ROUND(SUM( stat.resSmt ) / SUM( stat.reqSmt )* 100, 2),'%'), '0.00%') AS fillingRate
+        FROM
+        (
+        SELECT
+        wrm.dsp_id AS dspId,
+        wrm.dsp_slot_id AS dspSlotId,
+        <if test="req.showType != null and req.showType == 2">
+            wrm.time_hour AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 1">
+            LEFT(wrm.time_hour,8) AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            LEFT(wrm.time_hour,6) AS timeHour,
+        </if>
+        IFNULL( SUM( wrm.req_smt ), 0 ) AS reqSmt,
+        IFNULL( SUM( wrm.res_smt ), 0 ) AS resSmt,
+        IFNULL( SUM( wrm.uni_show_smt ), 0 ) AS uniShowSmt,
+        IFNULL( SUM( wrm.uni_clk_smt ), 0 ) AS uniClkSmt,
+        IFNULL( SUM( wrm.auction_price ), 0 ) AS auctionPrice,
+        IFNULL( SUM(wrm.win_price), 0) AS winPrice
+        FROM web_report_mat${year} AS wrm
+        WHERE
+        wrm.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+        <!--        <if test="req.showType != null and req.showType > 0">-->
+        <!--            <if test="req.showType != null and req.showType == 2">-->
+        <!--                wrm.time_hour-->
+        <!--            </if>-->
+        <!--            <if test="req.showType != null and req.showType == 1">-->
+        <!--                LEFT(wrm.time_hour,8)-->
+        <!--            </if>-->
+        <!--            <if test="req.showType != null and req.showType == 3">-->
+        <!--                LEFT(wrm.time_hour,6)-->
+        <!--            </if>-->
+        <!--            BETWEEN #{req.startTime} AND #{req.endTime}-->
+        <!--        </if>-->
+
+        GROUP BY
+        wrm.dsp_slot_id,
+        wrm.dsp_id
+        <if test="req.showType != null and req.showType == 2">
+            ,wrm.time_hour
+        </if>
+        <if test="req.showType != null and req.showType == 1">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        ) AS stat
+        INNER JOIN web_slot_dsp AS wsd ON ( stat.dspSlotId = wsd.dsp_slot_id )
+        INNER JOIN web_subject_info AS wsi ON ( wsd.subject_id = wsi.subject_id )
+        <where>
+            <if test="req.subjectId != null">
+                wsd.subject_id = #{req.subjectId}
+            </if>
+        </where>
+        GROUP BY
+        wsd.subject_id
+        <if test="req.showType != null and req.showType > 0">
+            ,stat.timeHour
+        </if>
+    </select>
+    <select id="downSubjectMatData"
+            resultType="com.dezhong.adx.admin.controller.bean.res.subject.DownSubjectMatDataRes">
+        SELECT
+        wsi.subject_name AS subjectName,
+        stat.timeHour,
+        IFNULL( SUM( stat.reqSmt ), 0 ) AS reqSmt,
+        IFNULL( SUM( stat.resSmt ), 0 ) AS resSmt,
+        IFNULL( SUM( stat.uniShowSmt ), 0 ) AS uniShowSmt,
+        IFNULL( ROUND( SUM( stat.uniShowSmt ) / SUM( stat.resSmt ) * 100, 2 ), 0 ) AS showRat,
+        IFNULL( SUM( stat.uniClkSmt ), 0 ) AS uniClkSmt,
+        IFNULL( ROUND( SUM( stat.uniClkSmt ) / SUM( stat.uniShowSmt ) * 100, 2 ), 0 ) AS clickRate,
+        IFNULL( ROUND( SUM( stat.auctionPrice ) / 10000000, 2 ), 0 ) AS auctionPrice,
+        IFNULL(
+        ROUND( ROUND( SUM( stat.auctionPrice ) / 10000000, 2 ) / SUM( stat.uniShowSmt ) * 1000, 2 ),
+        0
+        ) AS channelEcpm,
+        IFNULL(ROUND(SUM(stat.winPrice) / 10000000,2), 0) AS winPrice,
+        IFNULL(
+        ROUND( ROUND( SUM( stat.winPrice ) / 10000000, 2 ) / SUM( stat.uniShowSmt ) * 1000, 2 ),
+        0
+        ) AS ecpmAverage,
+        IFNULL( ROUND( SUM( stat.winPrice - stat.auctionPrice ) / 10000000, 2 ), 0 ) AS profit,
+        IFNULL(CONCAT(ROUND(SUM( stat.resSmt ) / SUM( stat.reqSmt )* 100, 2),'%'), '0.00%') AS fillingRate
+        FROM
+        (
+        SELECT
+        wrm.dsp_id AS dspId,
+        wrm.dsp_slot_id AS dspSlotId,
+        <if test="req.showType != null and req.showType == 2">
+            wrm.time_hour AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 1">
+            LEFT(wrm.time_hour,8) AS timeHour,
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            LEFT(wrm.time_hour,6) AS timeHour,
+        </if>
+        IFNULL( SUM( wrm.req_smt ), 0 ) AS reqSmt,
+        IFNULL( SUM( wrm.res_smt ), 0 ) AS resSmt,
+        IFNULL( SUM( wrm.uni_show_smt ), 0 ) AS uniShowSmt,
+        IFNULL( SUM( wrm.uni_clk_smt ), 0 ) AS uniClkSmt,
+        IFNULL( SUM( wrm.auction_price ), 0 ) AS auctionPrice,
+        IFNULL( SUM(wrm.win_price), 0) AS winPrice
+        FROM web_report_mat${year} AS wrm
+        WHERE
+        wrm.time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+        <!--        <if test="req.showType != null and req.showType > 0">-->
+        <!--            <if test="req.showType != null and req.showType == 2">-->
+        <!--                wrm.time_hour-->
+        <!--            </if>-->
+        <!--            <if test="req.showType != null and req.showType == 1">-->
+        <!--                LEFT(wrm.time_hour,8)-->
+        <!--            </if>-->
+        <!--            <if test="req.showType != null and req.showType == 3">-->
+        <!--                LEFT(wrm.time_hour,6)-->
+        <!--            </if>-->
+        <!--            BETWEEN #{req.startTime} AND #{req.endTime}-->
+        <!--        </if>-->
+
+        GROUP BY
+        wrm.dsp_slot_id,
+        wrm.dsp_id
+        <if test="req.showType != null and req.showType == 2">
+            ,wrm.time_hour
+        </if>
+        <if test="req.showType != null and req.showType == 1">
+            ,LEFT(wrm.time_hour,8)
+        </if>
+        <if test="req.showType != null and req.showType == 3">
+            ,LEFT(wrm.time_hour,6)
+        </if>
+        ) AS stat
+        INNER JOIN web_slot_dsp AS wsd ON ( stat.dspSlotId = wsd.dsp_slot_id )
+        INNER JOIN web_subject_info AS wsi ON ( wsd.subject_id = wsi.subject_id )
+        <where>
+            <if test="req.subjectId != null">
+                wsd.subject_id = #{req.subjectId}
+            </if>
+        </where>
+        GROUP BY
+        wsd.subject_id,
+        <if test="req.showType != null and req.showType > 0">
+            stat.timeHour
+        </if>
+    </select>
+</mapper>
+

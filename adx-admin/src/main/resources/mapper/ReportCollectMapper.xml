@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ReportCollectMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.ReportCollect" id="ReportCollectMap">
+        <result property="reportId" column="report_id" jdbcType="INTEGER"/>
+        <result property="dateCreated" column="date_created" jdbcType="INTEGER"/>
+        <result property="reportDate" column="report_date" jdbcType="INTEGER"/>
+        <result property="channelId" column="channel_id" jdbcType="INTEGER"/>
+        <result property="settleWay" column="settle_way" jdbcType="INTEGER"/>
+        <result property="alreadyShowSmt" column="show_smt" jdbcType="INTEGER"/>
+        <result property="alreadyClkSmt" column="clk_smt" jdbcType="INTEGER"/>
+        <result property="alreadyExpenses" column="expenses" jdbcType="INTEGER"/>
+        <result property="awaitShowSmt" column="await_show_smt" jdbcType="INTEGER"/>
+        <result property="awaitClkSmt" column="await_clk_smt" jdbcType="INTEGER"/>
+        <result property="awaitExpenses" column="await_expenses" jdbcType="INTEGER"/>
+        <result property="ticketUrl" column="ticket_url" jdbcType="VARCHAR"/>
+        <result property="isShow" column="is_show" jdbcType="INTEGER"/>
+        <result property="odd" column="odd" jdbcType="VARCHAR"/>
+        <result property="isAccount" column="is_account" jdbcType="INTEGER"/>
+        <result property="remark" column="remark" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+
+    <select id="listTheAggregation"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.SummaryDetailRes">
+        SELECT report_date                                                              AS reportDate,
+               channel_id                                                               AS channelId,
+               settle_way                                                               AS settleWay,
+               IFNULL(SUM(CASE WHEN is_right = 1 THEN show_smt_expected ELSE 0 END), 0) AS alreadyShowSmt,
+               IFNULL(SUM(CASE WHEN is_right = 1 THEN clk_smt_expected ELSE 0 END), 0)  AS alreadyClkSmt,
+               IFNULL(SUM(CASE WHEN is_right = 1 THEN expenses_expected ELSE 0 END), 0) AS alreadyExpenses,
+
+               IFNULL(SUM(CASE WHEN is_right = 2 THEN show_smt_expected ELSE 0 END), 0) AS awaitShowSmt,
+               IFNULL(SUM(CASE WHEN is_right = 2 THEN clk_smt_expected ELSE 0 END), 0)  AS awaitClkSmt,
+               IFNULL(SUM(CASE WHEN is_right = 2 THEN expenses_expected ELSE 0 END), 0) AS awaitExpenses
+        FROM web_report_detail
+        <where>
+            <if test="reportDate != null and reportDate != 0">
+                LEFT(report_date, 6) = #{reportDate}
+            </if>
+            <if test="req != null and req.startTime != null and req.endTime != null">
+                AND LEFT(report_date, 6) BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req != null and req.synchronousType != null and req.synchronousType lt 4">
+                AND settle_way = #{req.synchronousType}
+            </if>
+        </where>
+<!--        WHERE report_date = #{req.reportDate}-->
+<!--        <if test="req.synchronousType != null and req.synchronousType lt 4">-->
+<!--            AND settle_way = #{req.synchronousType}-->
+<!--        </if>-->
+        GROUP BY channel_id,
+                 report_date,
+                 settle_way
+    </select>
+
+    <select id="getReportCollectList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetReportCollectListRes">
+        SELECT
+        wuc.channel_name AS channelName,
+        wrc.report_id AS reportId,
+        wrc.date_created AS dateCreated,
+        wrc.report_date AS reportDate,
+        wrc.channel_id AS channelId,
+        wrc.settle_way AS settleWay,
+        wrc.already_show_smt AS alreadyShowSmt,
+        wrc.already_clk_smt AS alreadyClkSmt,
+        wrc.already_expenses AS alreadyExpenses,
+        wrc.await_show_smt AS awaitShowSmt,
+        wrc.await_clk_smt AS awaitClkSmt,
+        wrc.await_expenses AS awaitExpenses,
+        wrc.ticket_url AS ticketUrl,
+        wrc.is_show AS isShow,
+        wrc.odd AS odd,
+        wrc.is_account AS isAccount,
+        wrc.remark AS remark,
+        wrc.detail_id AS detailId,
+        wrc.set_show_name AS setShowName,
+        wrc.set_show_time AS setShowTime,
+        wsi.subject_name AS subjectName
+        FROM web_report_collect AS wrc
+        INNER JOIN web_user_channel AS wuc ON ( wrc.channel_id = wuc.channel_id )
+        LEFT JOIN web_subject_info AS wsi ON ( wuc.channel_subject = wsi.subject_id )
+        <where>
+            <if test="req.channelSubject != null">
+                wuc.channel_subject = #{req.channelSubject}
+            </if>
+            <if test="req.channelId != null">
+                wrc.channel_id = #{req.channelId}
+            </if>
+            <if test="req.settleWay != null">
+                AND wrc.settle_way = #{req.settleWay}
+            </if>
+            <if test="req.isShow != null">
+                AND wrc.is_show = #{req.isShow}
+            </if>
+            <if test="req.isAccount != null">
+                AND wrc.is_account = #{req.isAccount}
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND wrc.report_date BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+        </where>
+    </select>
+
+    <select id="synchronizeCollectList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.SynchronizeCollectRes">
+        SELECT report_date                                                              AS reportDate,
+               channel_id                                                               AS channelId,
+               settle_way                                                               AS settleWay,
+               IFNULL(SUM(CASE WHEN is_right = 1 THEN show_smt_expected ELSE 0 END), 0) AS alreadyShowSmt,
+               IFNULL(SUM(CASE WHEN is_right = 1 THEN clk_smt_expected ELSE 0 END), 0)  AS alreadyClkSmt,
+               IFNULL(SUM(CASE WHEN is_right = 1 THEN expenses_expected ELSE 0 END), 0) AS alreadyExpenses,
+
+               IFNULL(SUM(CASE WHEN is_right = 2 THEN show_smt_expected ELSE 0 END), 0) AS awaitShowSmt,
+               IFNULL(SUM(CASE WHEN is_right = 2 THEN clk_smt_expected ELSE 0 END), 0)  AS awaitClkSmt,
+               IFNULL(SUM(CASE WHEN is_right = 2 THEN expenses_expected ELSE 0 END), 0) AS awaitExpenses
+        FROM web_report_detail
+        WHERE report_date = #{time}
+          AND channel_id = #{channelId}
+          AND settle_way = #{settleWay}
+        GROUP BY channel_id,
+                 report_date,
+                 settle_way
+    </select>
+
+    <select id="downReportCollectList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.DownReportCollectListRes">
+        SELECT
+        wuc.channel_name AS channelName,
+        wrc.report_id AS reportId,
+        wrc.date_created AS dateCreated,
+        wrc.report_date AS reportDate,
+        wrc.channel_id AS channelId,
+        wrc.settle_way AS settleWay,
+        wrc.already_show_smt AS alreadyShowSmt,
+        wrc.already_clk_smt AS alreadyClkSmt,
+        wrc.already_expenses AS alreadyExpenses,
+        wrc.await_show_smt AS awaitShowSmt,
+        wrc.await_clk_smt AS awaitClkSmt,
+        wrc.await_expenses AS awaitExpenses,
+        wrc.is_show AS isShow,
+        wrc.odd AS odd,
+        wrc.is_account AS isAccount,
+        wrc.remark AS remark
+        FROM web_report_collect AS wrc
+        INNER JOIN web_user_channel AS wuc ON ( wrc.channel_id = wuc.channel_id )
+        <where>
+            <if test="req.channelId != null">
+                wrc.channel_id = #{req.channelId}
+            </if>
+            <if test="req.settleWay != null">
+                AND wrc.settle_way = #{req.settleWay}
+            </if>
+            <if test="req.isShow != null">
+                AND wrc.is_show = #{req.isShow}
+            </if>
+            <if test="req.isAccount != null">
+                AND wrc.is_account = #{req.isAccount}
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND wrc.report_date BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+        </where>
+    </select>
+
+    <select id="getMediaReportCollectList"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetMediaReportCollectListRes">
+        SELECT
+        report_id AS reportId,
+        date_created AS dateCreated,
+        report_date AS reportDate,
+        already_expenses AS alreadyExpenses,
+        await_expenses AS awaitExpenses,
+        ticket_url AS ticketUrl,
+        odd AS odd,
+        is_account AS isAccount,
+        remark AS remark,
+        settle_way AS settleWay
+        FROM web_report_collect
+        <where>
+            is_show = 0
+            <if test="channelId != null">
+                AND channel_id = #{channelId}
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND report_date BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.settleWay != null">
+                AND settle_way = #{req.settleWay}
+            </if>
+        </where>
+    </select>
+    <select id="getMediaReportCollectListNotShow"
+            resultType="com.dezhong.adx.admin.controller.bean.res.report.GetMediaReportCollectListRes">
+        SELECT
+        report_id AS reportId,
+        date_created AS dateCreated,
+        report_date AS reportDate,
+        already_expenses AS alreadyExpenses,
+        await_expenses AS awaitExpenses,
+        ticket_url AS ticketUrl,
+        odd AS odd,
+        is_account AS isAccount,
+        remark AS remark,
+        settle_way AS settleWay
+        FROM web_report_collect
+        <where>
+            is_show = 1 AND
+            await_expenses > 0
+            <if test="channelId != null">
+                AND channel_id = #{channelId}
+            </if>
+            <if test="req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND report_date BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.settleWay != null">
+                AND settle_way = #{req.settleWay}
+            </if>
+        </where>
+    </select>
+
+
+</mapper>
+

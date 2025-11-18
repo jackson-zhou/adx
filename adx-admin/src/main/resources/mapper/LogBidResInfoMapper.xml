@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.LogBidResInfoMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.LogBidResInfo" id="LogBidResInfoMap">
+        <result property="timeHour" column="time_hour" jdbcType="INTEGER"/>
+        <result property="channelId" column="channel_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="reason" column="reason" jdbcType="VARCHAR"/>
+        <result property="resBody" column="res_body" jdbcType="VARCHAR"/>
+        <result property="dspResBody" column="dsp_res_body" jdbcType="VARCHAR"/>
+    </resultMap>
+    <select id="getLogBidResList" resultType="com.dezhong.adx.admin.controller.bean.res.log.GetLogResBidRes">
+        SELECT wuc.channel_name AS channelName,
+        wud.dsp_name AS dspName,
+        wsi.slot_name AS slotName,
+        wsd.dsp_slot_name AS dspSlotName,
+        temp.*
+        FROM (
+        SELECT
+        <if test="req.hoursOrDays != null">
+            time_hour AS timeHour,
+        </if>
+        <!--                        <if test="req.hoursOrDays != null and req.hoursOrDays == 1">-->
+        <!--                            LEFT(time_hour,8) AS timeHour,-->
+        <!--                        </if>-->
+        channel_id AS channelId,
+        dsp_id AS dspId,
+        slot_id AS slotId,
+        dsp_slot_id AS dspSlotId,
+        reason AS reason,
+        res_body AS resBody,
+        dsp_res_body AS dspResBody
+        FROM log_bid_res_info
+        <where>
+            <if test="req.channelId != null">
+                channel_id = #{req.channelId}
+            </if>
+            <if test="req.slotId != null">
+                AND slot_id = #{req.slotId}
+            </if>
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.hoursOrDays != null and req.hoursOrDays == 2 and req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.hoursOrDays != null and req.hoursOrDays == 1 and req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND time_hour BETWEEN CONCAT(#{req.startTime},'00') AND CONCAT(#{req.endTime},'23')
+            </if>
+            <!--                     <if test="req.hoursOrDays != null and req.hoursOrDays == 1 and req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">-->
+            <!--                         AND LEFT(time_hour,8) BETWEEN #{req.startTime} AND #{req.endTime}-->
+            <!--                     </if>-->
+        </where>
+        ) temp
+        INNER JOIN web_user_channel AS wuc ON (temp.channelId = wuc.channel_id)
+        INNER JOIN web_user_dsp AS wud ON (temp.dspId = wud.dsp_id)
+        INNER JOIN web_slot_info AS wsi ON (temp.slotId = wsi.slot_id)
+        INNER JOIN web_slot_dsp AS wsd ON (temp.dspSlotId = wsd.dsp_slot_id)
+    </select>
+
+    <select id="downLogBidResList" resultType="com.dezhong.adx.admin.controller.bean.res.log.DownLogResBidRes">
+        SELECT wuc.channel_name AS channelName,
+        wud.dsp_name AS dspName,
+        wsi.slot_name AS slotName,
+        wsd.dsp_slot_name AS dspSlotName,
+        temp.*
+        FROM (
+        SELECT
+        <if test="req.hoursOrDays != null">
+            time_hour AS timeHour,
+        </if>
+        <!--                        <if test="req.hoursOrDays != null and req.hoursOrDays == 1">-->
+        <!--                            LEFT(time_hour,8) AS timeHour,-->
+        <!--                        </if>-->
+        channel_id AS channelId,
+        dsp_id AS dspId,
+        slot_id AS slotId,
+        dsp_slot_id AS dspSlotId,
+        reason AS reason,
+        res_body AS resBody,
+        dsp_res_body AS dspResBody
+        FROM log_bid_res_info
+        <where>
+            <if test="req.channelId != null">
+                channel_id = #{req.channelId}
+            </if>
+            <if test="req.slotId != null">
+                AND slot_id = #{req.slotId}
+            </if>
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.hoursOrDays != null and req.hoursOrDays == 2 and req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.hoursOrDays != null and req.hoursOrDays == 1 and req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND time_hour BETWEEN CONCAT(#{req.startTime},'00') AND CONCAT(#{req.endTime},'23')
+            </if>
+            <!--                     <if test="req.hoursOrDays != null and req.hoursOrDays == 1 and req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">-->
+            <!--                         AND LEFT(time_hour,8) BETWEEN #{req.startTime} AND #{req.endTime}-->
+            <!--                     </if>-->
+        </where>
+        ) temp
+        INNER JOIN web_user_channel AS wuc ON (temp.channelId = wuc.channel_id)
+        INNER JOIN web_user_dsp AS wud ON (temp.dspId = wud.dsp_id)
+        INNER JOIN web_slot_info AS wsi ON (temp.slotId = wsi.slot_id)
+        INNER JOIN web_slot_dsp AS wsd ON (temp.dspSlotId = wsd.dsp_slot_id)
+    </select>
+    <select id="getDataViewList" resultType="com.dezhong.adx.admin.controller.bean.res.log.GetDataViewRes">
+        SELECT
+        temp.resBody AS resBody,
+        wuc.channel_id AS channelId,
+        wuc.channel_name AS channelName,
+        wud.dsp_id AS dspId,
+        wud.dsp_name AS dspName,
+        wsi.slot_id AS slotId,
+        wsi.slot_name AS slotName,
+        wsd.dsp_slot_id AS dspSlotId,
+        wsd.dsp_slot_name AS dspSlotName
+        FROM (
+        SELECT
+        <if test="req.hoursOrDays != null">
+            time_hour AS timeHour,
+        </if>
+        channel_id AS channelId,
+        dsp_id AS dspId,
+        slot_id AS slotId,
+        dsp_slot_id AS dspSlotId,
+        res_body AS resBody
+        FROM log_bid_res_info
+        <where>
+            <if test="req.channelId != null">
+                channel_id = #{req.channelId}
+            </if>
+            <if test="req.slotId != null">
+                AND slot_id = #{req.slotId}
+            </if>
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+            <if test="req.hoursOrDays != null and req.hoursOrDays == 2 and req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND time_hour BETWEEN #{req.startTime} AND #{req.endTime}
+            </if>
+            <if test="req.hoursOrDays != null and req.hoursOrDays == 1 and req.startTime != null and req.startTime != '' and req.endTime != null and req.endTime != ''">
+                AND time_hour BETWEEN CONCAT(#{req.startTime},'00') AND CONCAT(#{req.endTime},'23')
+            </if>
+        </where>
+        ) temp
+        INNER JOIN web_user_channel AS wuc ON (temp.channelId = wuc.channel_id)
+        INNER JOIN web_user_dsp AS wud ON (temp.dspId = wud.dsp_id)
+        INNER JOIN web_slot_info AS wsi ON (temp.slotId = wsi.slot_id)
+        INNER JOIN web_slot_dsp AS wsd ON (temp.dspSlotId = wsd.dsp_slot_id)
+    </select>
+    <select id="getDspDataTitlePro" resultType="com.dezhong.adx.admin.controller.bean.res.log.GetDspDataProRes">
+        SELECT url AS `desc`,
+        sum(count) AS cc,
+        '标题' AS porType,
+        wsd.dsp_slot_name AS dspSlotName,
+        ROUND(SUM(count) / SUM(SUM(count)) OVER (), 4) * 100 AS proPortion
+        FROM (SELECT JSON_EXTRACT(res_body, '$.creative.title') AS url, 1 AS count, dsp_id, dsp_slot_id
+        FROM log_bid_res_info
+        <where>
+            time_hour BETWEEN CONCAT(#{req.startTime}, 00) AND CONCAT(#{req.endTime}, 23)
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+        </where>
+        ) temp
+        INNER JOIN web_slot_dsp AS wsd ON (wsd.dsp_slot_id = temp.dsp_slot_id)
+        GROUP BY url
+        ORDER BY cc DESC;
+    </select>
+    <select id="getDspDataDomainNamePro"
+            resultType="com.dezhong.adx.admin.controller.bean.res.log.GetDspDataProRes">
+        SELECT SUBSTRING_INDEX(SUBSTRING_INDEX(url, '/', 3), '//', - 1) AS `desc`,
+        sum(count) AS cc,
+        '域名' AS porType,
+        wsd.dsp_slot_name AS dspSlotName,
+        ROUND(SUM(count) / SUM(SUM(count)) OVER (), 4) * 100 AS proPortion
+        FROM (SELECT JSON_EXTRACT(res_body, '$.creative.clickUrl') AS url, 1 AS count, dsp_id, dsp_slot_id
+        FROM log_bid_res_info
+        <where>
+            time_hour BETWEEN CONCAT(#{req.startTime}, 00) AND CONCAT(#{req.endTime}, 23)
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+        </where>
+        ) temp
+        INNER JOIN web_slot_dsp AS wsd ON (wsd.dsp_slot_id = temp.dsp_slot_id)
+        GROUP BY SUBSTRING_INDEX(SUBSTRING_INDEX(url, '/', 3), '//', - 1)
+        ORDER BY cc DESC;
+    </select>
+    <select id="getDspDataPricePro"
+            resultType="com.dezhong.adx.admin.controller.bean.res.log.GetDspDataProRes">
+        SELECT SUM(url) AS `desc`,
+        sum(count) AS cc,
+        '均价' AS porType,
+        wsd.dsp_slot_name AS dspSlotName,
+        ROUND(SUM(count) / SUM(SUM(count)) OVER (), 4) * 100 AS proPortion
+        FROM (SELECT JSON_EXTRACT(res_body, '$.bidPrice') AS url, 1 AS count, dsp_id, dsp_slot_id
+        FROM log_bid_res_info
+        <where>
+            time_hour BETWEEN CONCAT(#{req.startTime}, 00) AND CONCAT(#{req.endTime}, 23)
+            <if test="req.dspId != null">
+                AND dsp_id = #{req.dspId}
+            </if>
+            <if test="req.dspSlotId != null">
+                AND dsp_slot_id = #{req.dspSlotId}
+            </if>
+        </where>
+        ) temp
+        INNER JOIN web_slot_dsp AS wsd ON (wsd.dsp_slot_id = temp.dsp_slot_id)
+        ORDER BY cc DESC;
+    </select>
+
+</mapper>
+

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.admin.dao.mapper.ReportClkBehaviorMapper">
+
+    <resultMap type="com.dezhong.adx.admin.dao.entity.ReportClkBehavior" id="ReportClkBehaviorMap">
+        <result property="timeHour" column="time_hour" jdbcType="INTEGER"/>
+        <result property="channelId" column="channel_id" jdbcType="INTEGER"/>
+        <result property="dspId" column="dsp_id" jdbcType="INTEGER"/>
+        <result property="slotId" column="slot_id" jdbcType="INTEGER"/>
+        <result property="dspSlotId" column="dsp_slot_id" jdbcType="INTEGER"/>
+        <result property="clkSmt" column="clk_smt" jdbcType="INTEGER"/>
+        <result property="regular" column="regular" jdbcType="INTEGER"/>
+        <result property="swipe" column="swipe" jdbcType="INTEGER"/>
+        <result property="shake" column="shake" jdbcType="INTEGER"/>
+        <result property="customGestures" column="custom_gestures" jdbcType="INTEGER"/>
+        <result property="twist" column="twist" jdbcType="INTEGER"/>
+        <result property="erase" column="erase" jdbcType="INTEGER"/>
+        <result property="abnormal" column="abnormal" jdbcType="INTEGER"/>
+    </resultMap>
+    <select id="getClkBehaviorList"
+            resultType="com.dezhong.adx.admin.controller.bean.req.report.ClkBehaviorListRes">
+        SELECT
+        wuc.channel_name,
+        wud.dsp_name,
+        wsi.slot_name,
+        wsd.dsp_slot_name,
+        temp.*
+        FROM
+        (SELECT
+        <if test="req.isHour != null and req.isHour == 1">
+            time_hour AS timeHour,
+        </if>
+        <if test="req.isDay != null and req.isDay == 1">
+            LEFT(time_hour,8) AS timeHour,
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1">
+            LEFT(time_hour,6) AS timeHour,
+        </if>
+        channel_id,
+        dsp_id,
+        slot_id,
+        dsp_slot_id,
+        IFNULL(SUM(regular),0) AS regular,
+        IFNULL(SUM(clk_smt),0) AS clkSmt,
+        IFNULL(SUM(swipe),0) AS swipe,
+        IFNULL(SUM(shake),0) AS shake,
+        IFNULL(SUM(custom_gestures),0) AS customGestures,
+        IFNULL(SUM(twist),0) AS twist,
+        IFNULL(SUM(erase),0) AS erase,
+        IFNULL(SUM(abnormal),0) AS abnormal,
+        ROUND((SUM(clk_smt) - SUM(abnormal)) / SUM(clk_smt) * 100, 2) AS replaceRatio
+        FROM web_report_clk_behavior
+        WHERE
+        time_hour BETWEEN CONCAT(#{req.startTime},'00') AND CONCAT(#{req.endTime},'23')
+        <if test="req.channelId != null">
+            and channel_id = #{req.channelId}
+        </if>
+        <if test="req.dspId != null">
+            and dsp_id=#{req.dspId}
+        </if>
+        <if test="req.slotId != null">
+            and slot_id=#{req.slotId}
+        </if>
+        <if test="req.dspSlotId != null">
+            and dsp_slot_id = #{req.dspSlotId}
+        </if>
+        GROUP BY slot_id,dsp_slot_id
+        <if test="req.isHour != null and req.isHour == 1">
+            ,time_hour
+        </if>
+        <if test="req.isDay != null and req.isDay == 1">
+            ,LEFT(time_hour,8)
+        </if>
+        <if test="req.isMonth != null and req.isMonth == 1">
+            ,LEFT(time_hour,6)
+        </if>
+        ) temp
+        INNER JOIN web_user_channel AS wuc USING (channel_id)
+        INNER JOIN web_user_dsp AS wud USING (dsp_id)
+        INNER JOIN web_slot_info AS wsi USING (slot_id)
+        INNER JOIN web_slot_dsp AS wsd USING (dsp_slot_id)
+    </select>
+
+</mapper>
+

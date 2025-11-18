@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dezhong.adx.rtb.dao.mapper.LogErrAdWidthHighMapper">
+    <insert id="batchAdd">
+        insert into `log_err_ad_width_high` (`time_key_req`,`time_key_res`,`dsp_id`,`dsp_slot_id`,`channel_id`,`slot_id`,`app_id`,`sw`,`sh`,`dx`,`dy`,`ux`,`uy`,`err_type`,`batch_rows`,`batch_num`)
+        values
+        <foreach collection="dataList" item="item" index="index" separator=",">
+            (#{item.timeKeyReq},#{item.timeKeyRes},#{item.dspId},#{item.dspSlotId},#{item.channelId},#{item.slotId},#{item.appId},#{item.sw},#{item.sh},#{item.dx},#{item.dy},#{item.ux},#{item.uy},#{item.errType},#{item.batchRows},#{item.batchNum})
+        </foreach>
+    </insert>
+
+    <insert id="addOne">
+        insert into `log_err_ad_width_high` (`time_key_req`,`time_key_res`,`dsp_id`,`dsp_slot_id`,`channel_id`,`slot_id`,`app_id`,`sw`,`sh`,`dx`,`dy`,`ux`,`uy`,`err_type`,`batch_rows`,`batch_num`)
+        values (date_format(now(),'%Y%m%d%h%i%s'),date_format(now(),'%Y%m%d%h%i%s'),0,0,0,0,0,0,0,'','','','',0,#{batchRows},#{batchNum})
+    </insert>
+</mapper>
