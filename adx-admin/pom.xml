@@ -20,7 +20,7 @@
         <alibaba.sentinel.version>1.8.7</alibaba.sentinel.version>
         <alibaba.druid.version>1.2.5</alibaba.druid.version>
         <mybatis.plus.version>3.4.2</mybatis.plus.version>
-        <alibaba.fastjson.version>1.2.75</alibaba.fastjson.version>
+        <alibaba.fastjson.version>1.2.83</alibaba.fastjson.version>
         <swagger.fox.version>3.0.0</swagger.fox.version>
         <swagger.ui.version>1.9.6</swagger.ui.version>
         <fasterxml.jackson.dataformat>2.12.3</fasterxml.jackson.dataformat>
