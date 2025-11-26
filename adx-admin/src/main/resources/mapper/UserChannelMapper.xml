@@ -37,6 +37,15 @@
             <if test="getChannelUserReq.isEnable != null">
                 AND wua.is_enable = #{getChannelUserReq.isEnable}
             </if>
+            <if test="getChannelUserReq.companyName != null and getChannelUserReq.companyName != ''">
+                AND wuc.company_name LIKE CONCAT('%', #{getChannelUserReq.companyName}, '%')
+            </if>
+            <if test="getChannelUserReq.startTime != null and getChannelUserReq.startTime != ''">
+                AND DATE_FORMAT(wua.create_time, '%Y%m%d') &gt;= #{getChannelUserReq.startTime}
+            </if>
+            <if test="getChannelUserReq.endTime != null and getChannelUserReq.endTime != ''">
+                AND DATE_FORMAT(wua.create_time, '%Y%m%d') &lt;= #{getChannelUserReq.endTime}
+            </if>
         </where>
     </select>
 
@@ -72,4 +81,3 @@
         select channel_id from web_user_channel;
     </select>
 </mapper>
-
