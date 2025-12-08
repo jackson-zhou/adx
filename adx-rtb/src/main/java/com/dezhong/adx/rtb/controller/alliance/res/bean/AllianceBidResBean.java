@@ -25,13 +25,22 @@ public class AllianceBidResBean {
     private String impid;
     /** 展示的出价(单位：分) */
     private Integer price;
+    /** 广告 ID */
+    private String adid;
     /** 胜出通知地址 */
     private String nurl;
+    /** 广告主域名 */
+    private List<String> adomain;
+    /** 创意编号 */
+    private String crid;
+    /** 如果出价从属与某个私有市场直接交易规则， 则指向竞价请求中该交易规则的deal.id */
+    private String dealid;
     /** 标题 */
     private String title;
     /** 描述 */
     private String desc;
-    private String dealid;
+    /** icon信息 */
+    private Image icon;
     /** 主图信息 */
     private List<Image> images;
     /** logo 信息  */
@@ -48,30 +57,29 @@ public class AllianceBidResBean {
     private HeaderUrl clickurl_header;
     /** deeplink 地址 */
     private String deeplink;
-    /** 微信⼩程序路径 */
-    private String mini_program_path;
-    /** 微信⼩程序id */
-    private String mini_program_id;
     /** 是否是下载类：0-不是，1-是<br />（下载载类型广告即clickurl是否为app直接下载地址） */
     private Integer isdown;
     /** 是否Deeplink唤起⼴告：0-不是，1-是 */
     private Integer isdeep;
+    /** 上报 URL 列表，必须由客户端上报 */
+    private List<Track> tracking;
+    /**上报 URL 列表，必须由客户端上报，跟 tracking 区别在于需要客户端上报时候，设置我方返回请求头格式 */
+    private List<TrackingHeader> tracking_header;
+    /** 是否使用tracking_header获取上报链接：0-不是，1-是 */
+    private Integer is_tracking_header;
+    /** 微信⼩程序路径 */
+    private String mini_program_path;
+    /** 微信⼩程序id */
+    private String mini_program_id;
     /** 是否小程序唤起 0 - 不是，1 - 是 */
     private Integer ismin;
     /** 广告类型，1=纯文本类型，2=纯图片类型，3=图文类型，4=视频类型 */
     private Integer ad_type;
     /** 宏替换处理类型:<br />0 - 只处理通用宏替换<br />1- 还需要处理广点通宏替换 */
     private Integer macro;
-    /** 上报 URL 列表，必须由客户端上报 */
-    private List<Track> tracking;
-    /** 是否使用tracking_header获取上报链接：0-不是，1-是 */
-    private Integer is_tracking_header;
-    /**上报 URL 列表，必须由客户端上报，跟 tracking 区别在于需要客户端上报时候，设置我方返回请求头格式 */
-    private List<TrackingHeader> tracking_header;
     /** oppo 渠道编号 */
     private String oppoChannel;
-    /** 广告 ID */
-    private String adid;
+
     // @formatter:on
 
     @Data
