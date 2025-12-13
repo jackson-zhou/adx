@@ -26,6 +26,7 @@ import com.dezhong.adx.rtb.manager.paijin.PaiJinRequestServiceImpl;
 import com.dezhong.adx.rtb.manager.pdd.PddRequestServiceImpl;
 import com.dezhong.adx.rtb.manager.puxing.PuXingRequestServiceImpl;
 import com.dezhong.adx.rtb.manager.ruidifuer.RuiDiFuErRequestServiceImpl;
+import com.dezhong.adx.rtb.manager.sanliuling.SanliulingRequestServiceImpl;
 import com.dezhong.adx.rtb.manager.senle.SenLeRequestServiceImpl;
 import com.dezhong.adx.rtb.manager.szyd.SZYDRequestServiceImpl;
 import com.dezhong.adx.rtb.manager.tianzao.TianZaoRequestServiceImpl;
@@ -126,8 +127,7 @@ public enum SdDspEnum {
     DONGMENG(2058, "众盟", ApplicationUtil.getBean(ZhongMengRequestServiceImpl.class)),
     LUOYING(2059, "落英", ApplicationUtil.getBean(LuoYingRequestServiceImpl.class)),
     LAITEMOBO(2060, "莱特魔比", ApplicationUtil.getBean(LtmbRequestServiceImpl.class)),
-
-
+    SANLIULING(2061, "360", ApplicationUtil.getBean(SanliulingRequestServiceImpl.class)),
     ;
 
     private final Integer code;

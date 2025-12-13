@@ -1,0 +1,115 @@
+spring:
+  application:
+    name: adx-rtb
+  profiles:
+    active: default
+  datasource:
+    dynamic:
+      primary: mysql
+      strict: false
+      datasource:
+        mysql:
+          druid:
+            connection-properties: 'druid.stat.sql.MaxSize=10'
+          url: jdbc:mysql://host.docker.internal:3306/maocheng-adx?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+          username: root
+          password: 123456
+          driver-class-name: com.mysql.cj.jdbc.Driver
+  redis:
+    host: host.docker.internal
+    port: 6379
+    password: 123456
+    database: 0
+
+# 如果想看到mybatis日志需要做如下配置
+logging:
+  level:
+    com.dezhong.adx.rtb.dao.mapper: DEBUG
+
+report:
+  win: "http://host.docker.internal:8082/trk/rep?ai=__AUCTION_ID__&abi=__AUCTION_BID_ID__&aii=__AUCTION_IMP_ID__&ap=__AUCTION_PRICE__"
+  imp: "http://host.docker.internal:8082/trk/rep?ts=__TS__&tss=__TS_S__&sw=__WIDTH__&sh=__HEIGHT__&ai=__AUCTION_ID__&abi=__AUCTION_BID_ID__&aii=__AUCTION_IMP_ID__&ap=__AUCTION_PRICE__"
+  clk: "http://host.docker.internal:8082/trk/rep?ts=__TS__&tss=__TS_S__&sw=__WIDTH__&sh=__HEIGHT__&dx=__DOWN_X__&dy=__DOWN_Y__&ux=__UP_X__&uy=__UP_Y__&pdx=__PNT_DOWN_X__&pdy=__PNT_DOWN_Y__&pux=__PNT_UP_X__&puy=__PNT_UP_Y__&ai=__AUCTION_ID__&abi=__AUCTION_BID_ID__&aii=__AUCTION_IMP_ID__&ap=__AUCTION_PRICE__&sld=__SLD__"
+  other: "http://host.docker.internal:8082/trk/rep?ts=__TS__&tss=__TS_S__&sw=__WIDTH__&sh=__HEIGHT__&ai=__AUCTION_ID__&abi=__AUCTION_BID_ID__&aii=__AUCTION_IMP_ID__&ap=__AUCTION_PRICE__"
+
+server:
+  port: 8082
+  compression: # HTTP GZIP
+    enabled: true
+    mime-types: application/json
+
+
+domain:
+  name: "http://host.docker.internal:8082"
+  static: "http://host.docker.internal/"
+  replace:
+    url: "http://host.docker.internal:8082/rd/rep/"
+    material:
+      url: "http://host.docker.internal:8082/rd/mat/"
+
+# Tracking proxy configuration
+adx:
+  tracking-proxy:
+    base-url: "http://host.docker.internal:8082/trk/proxy"
+    secret: "UHJveHlTZWNyZXRLZXkwMQ=="
+    ttl-seconds: 7200
+    fallback-url: "http://host.docker.internal:8082/trk/error"
+
+# ip 文件存放位置
+ip:
+  file:
+    path: "classpath:qqwry.dat"
+
+bid:
+  rofit: "0.3"
+  minimal: "0.9"
+  user:
+    count: 3
+  executor:
+    timeout: 2500
+  buried:
+    timeout: 270
+  ovStore:
+    prop: 5
+  job:
+    thread: 1
+xxl:
+  job:
+    accessToken: test
+    admin:
+      addresses: http://host.docker.internal:8088/adx-job-admin
+    executor:
+      appname: adx-rtb-executor
+      address:
+      ip:
+      port: 9988
+      logpath: /opt/logs/xxl-job/jobhandler
+      addressType:
+      logretentiondays: 7
+business:
+  db-type: "mysql"
+  req-limit: true
+
+## Mybatis plus 配置
+mybatis-plus:
+  typeAliasesPackage: com.dezhong.adx.rtb.mapper
+  mapper-locations: "classpath:mapper/*xml"
+  global-config:
+    db-config:
+      id-type: auto
+    mapper-registry-cache: true
+
+## Spring boot 健康检查 Spring boot jvm prometheus 监控
+management:
+  endpoints:
+    web:
+      exposure:
+        # "*"  代表所有监控路径出来。
+        include: "health,info,prometheus"
+  #    jmx:
+  #      exposure:
+  #        include: "health,info"
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
