@@ -1,4 +1,4 @@
-FROM openjdk:8-jre-slim
+FROM registry.cn-beijing.aliyuncs.com/adhub/centos-7:0.1
 
 WORKDIR /app
 
