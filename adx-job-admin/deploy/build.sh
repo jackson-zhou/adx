@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 if [[ -z "$1" ]]; then
-    echo "ERROR: please input profile:[sheshaobin|dev|prod]!!!"
+    echo "ERROR: please input profile:[binny|dev|prod]!!!"
     exit 1
 fi
 cd ..
