@@ -54,5 +54,5 @@ public class SanliulingEventTrackRes {
      * 必填：Y
      * 描述：监控平台。取值范围：0(UNKNOWN-未知)、3(DUOYING-多赢)。该enum字段是以字符串的形式返回给流量方的
      */
-    private Integer plat;
+    private String plat;
 }

@@ -423,6 +423,13 @@ public class AesUtil {
         }
     }
 
+    public static void main(String[] args) {
+        String cipherText = encryptHex("1200", "DPZpWyEZEayW97d9");
+        System.out.println(cipherText);
+        String price = decryptHex(cipherText, "DPZpWyEZEayW97d9");
+        System.out.println(price);
+    }
+
     /**
      * 字节数组转成16进制字符串
      */

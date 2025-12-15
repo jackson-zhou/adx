@@ -36,7 +36,7 @@ import java.util.*;
 @Component
 public class SanliulingRequestServiceImpl extends RequestService {
     @Resource
-    private SanliulingParamAdapter sanliulingParamAdapter;
+    private SanliulingParamAdapter sanliulingParamAdapter = new SanliulingParamAdapter();
 
     @Override
     @SentinelResource("SanliulingRequestServiceImpl")

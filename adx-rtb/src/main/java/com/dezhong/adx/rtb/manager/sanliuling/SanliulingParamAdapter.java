@@ -63,8 +63,12 @@ public class SanliulingParamAdapter extends BasicParamAdapter<SanliulingReq, San
         if (ObjectUtil.isEmpty(app)) {
             return null;
         }
+        String appId = null;
+        if (config != null) {
+            appId = config.getAppId();
+        }
         return SanliulingAppReq.builder()
-                .app_id(config.getAppId())
+                .app_id(appId)
                 .app_name(app.getName())
                 .package_name(app.getBundle())
                 .app_version(app.getVer())
@@ -426,7 +430,9 @@ public class SanliulingParamAdapter extends BasicParamAdapter<SanliulingReq, San
                 .adspace_type(adspaceType)
                 .width(imp.getW())
                 .height(imp.getH())
-                .interaction_type(Collections.singletonList("0"))
+                .impression_num(1)
+                .open_type(0)
+                .interaction_type(Collections.singletonList(0))
                 .installed_pkgs(installedPkgs)
                 .bid_floor(imp.getBidfloor())
                 .video_object(videoObjectReq)
@@ -529,6 +535,9 @@ public class SanliulingParamAdapter extends BasicParamAdapter<SanliulingReq, San
         tracking.add(macroSubstitution(EventTypeEnum.DP_SUCC, deeplinkSuccessUrls, SanliulingMacroTypeEnum.mappingResult()));
         tracking.add(macroSubstitution(EventTypeEnum.VIDEO_START, startPlayUrls, SanliulingMacroTypeEnum.mappingResult()));
         tracking.add(macroSubstitution(EventTypeEnum.VIDEO_END, endPlayUrls, SanliulingMacroTypeEnum.mappingResult()));
+
+        Track winTrack = macroSubstitution(EventTypeEnum.WIN, winUrls, SanliulingMacroTypeEnum.mappingResult());
+        winUrls = winTrack.getUrls();
 
         // 构建 creative
         SanliulingInteractionObjectReq interactionObject = creativeRes.getInteraction_object();

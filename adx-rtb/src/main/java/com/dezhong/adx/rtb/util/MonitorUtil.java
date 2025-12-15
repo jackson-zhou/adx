@@ -81,8 +81,8 @@ public class MonitorUtil {
      * @param reqTimeMs 本次请求预算耗时单位（Ms）
      */
     public static void monitorDspCodeTime(String dspName, Integer code, Integer reqTimeMs) {
-        PrometheusComponent.getInstance().dspReqStateGauge().labels(dspName, code.toString()).inc();
-        PrometheusComponent.getInstance().dspReqTimeGauge().labels(dspName).set(reqTimeMs);
+//        PrometheusComponent.getInstance().dspReqStateGauge().labels(dspName, code.toString()).inc();
+//        PrometheusComponent.getInstance().dspReqTimeGauge().labels(dspName).set(reqTimeMs);
     }
 
 
@@ -92,7 +92,7 @@ public class MonitorUtil {
      * @param successOrFail     本次请求成功则为true，失败则为 false
      */
     public static void monitorDspReqSuccessOrFail(String dspName, Boolean successOrFail){
-        PrometheusComponent.getInstance().dspReqSuccessOrFail().labels(dspName, successOrFail ? "是" : "否").inc();
+//        PrometheusComponent.getInstance().dspReqSuccessOrFail().labels(dspName, successOrFail ? "是" : "否").inc();
     }
 
     /**

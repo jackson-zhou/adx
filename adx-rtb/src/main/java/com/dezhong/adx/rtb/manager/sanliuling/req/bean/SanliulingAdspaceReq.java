@@ -87,7 +87,7 @@ public class SanliulingAdspaceReq {
      * 描述：定义广告的交互行为类型。取值范围：
      * 0(ANY-接受任何交互)、1(NO_INTERACTION-不交互)、2(BROWSE-浏览)、3(DOWNLOAD-应用下载)、7(VIDEO-视频广告)、8(DEEPLINK-直达链接)、9(MINI_APP-微信小程序)
      */
-    private List<String> interaction_type;
+    private List<Integer> interaction_type;
 
     /**
      * 物料字段
